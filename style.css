@@ -517,3 +517,29 @@ body.online #newgame, body.online #replay, body.online #watch { display: none; }
 .hm-info { flex: 0 0 24px; padding: 0; border-radius: 7px; font: italic 800 13px Georgia, serif; color: #c9ced8; background: #232838; border: 1px solid #3c4260; cursor: pointer; }
 .hm-info:hover, .hm-info.on { background: var(--gold); color: #222; border-color: var(--gold); }
 .hm-about { margin: 0 0 2px; padding: 6px 8px; border-radius: 7px; background: #171b26; color: #c9ced8; font-size: 12px; line-height: 1.35; }
+
+/* Side panel boxes: an eye at the top right of each hides it down to a one-line title (panelboxes.js) */
+#panel > .card { position: relative; }
+.pb-eye { position: absolute; top: 4px; right: 6px; z-index: 2; padding: 1px 6px; font-size: 13px; line-height: 1.2; background: transparent; border: none; color: #8d95a8; cursor: pointer; border-radius: 5px; }
+.pb-eye:hover { background: #2c3146; color: #e8edf3; }
+#panel > .card .pb-title { display: none; font-size: 13px; font-weight: 700; color: #aab1bd; }
+#panel > .card[data-hidden] { padding-top: 6px; padding-bottom: 6px; }
+#panel > .card[data-hidden] > *:not(.pb-eye):not(.pb-title) { display: none !important; }
+#panel > .card[data-hidden] .pb-title { display: block; }
+#panel > .card[data-hidden] .pb-eye { opacity: .55; text-decoration: line-through; top: 3px; }
+.card.land, .card.logcard { border-left-color: #6b7280; }
+.card.logcard #hint { margin-top: 0; padding-right: 22px; }
+
+/* Hex menu: the red cost after each number, and the dice and odds for an attack */
+.hm-minus { color: #ff6b5b; font-weight: 800; margin-left: 2px; font-size: .9em; }
+.hm-plus { color: #6fdc8c; font-weight: 800; margin-left: 2px; font-size: .9em; }
+.hm-stats.cant { opacity: .55; }
+.hm-dice { margin: 4px 0 6px; padding: 5px 6px; border-radius: 7px; background: #171b26; }
+.hm-drow { display: flex; align-items: center; gap: 0; flex-wrap: wrap; min-height: 16px; }
+.hm-drow i { font-size: 11px; margin-left: 4px; color: #c9ced8; font-style: normal; }
+.hm-dn { width: 16px; font-weight: 800; font-size: 12px; color: #e8edf3; }
+.hm-odds { margin-top: 3px; text-align: center; font-size: 12px; font-weight: 700; color: #6fdc8c; }
+.hm-odds.low { color: #ffb15b; }
+/* Hex menu: 15px wider (the width of the player icon) */
+.hexmenu { width: 175px; max-width: 175px; }
+@media (max-width: 900px) { .hexmenu { width: 165px; max-width: 165px; } }

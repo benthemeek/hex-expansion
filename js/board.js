@@ -199,11 +199,11 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
     if (hp) {
       const cost = opt.cost || (opt.kind === "build" ? window.Buildings.TYPES[opt.building].cost : opt.kind === "bomb" ? R.SETTINGS.bombCost : 1);
       // What you have, in your colour, and what the click takes, in red: "💰 7 −1   ⚔ 8 −1". Faded when you can't.
-      if (o.bank !== undefined) {
+      if (o.bank !== undefined && !o.menu) {          // (the hex menu layout shows these in the menu instead)
         const army = opt.kind === "place" ? -1 : opt.kind === "pickup" ? 1 : opt.kind === "attack" || opt.kind === "siege" ? (opt.info && opt.info.sink ? 0 : -1) : 0;
         amounts(over, hp.x + 14, hp.y - hp.e - 10, g.current, [["💰", o.bank, -cost], ["⚔", o.supply, army]], "amounts" + (opt.ok ? "" : " no"));
       }
-      if ((opt.kind === "attack" || opt.kind === "siege") && opt.info) {
+      if ((opt.kind === "attack" || opt.kind === "siege") && opt.info && !o.menu) {
         const t = o.hover;
         const def = t.city ? R.cityNeed(g, t, opt.info.bySea) : opt.info.defence;
         const them = R.isSeat(t.owner) ? "p" + t.owner : "wild";

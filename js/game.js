@@ -19,6 +19,12 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   const menuUI = new URLSearchParams(location.search).get("menu") !== "0";   // the hex menu (hexmenu.js) instead of the Build card; ?menu=0 = the old Build card layout
   if (menuUI) document.body.classList.add("menu-ui");
   let tapped = null;                    // the hex clicked or tapped once (selected and previewed), acted on if clicked again
+  // Click guard: clicks that arrive too soon after the last one was handled are ignored, so a click made while the
+  // page was busy redrawing (or an accidental double or triple click) can't act twice. The wait starts when the
+  // last click's work (and redraw) has finished: after selecting a hex 250 ms, after an action 450 ms.
+  let quietUntil = 0;
+  const tooSoon = () => performance.now() < quietUntil;
+  const quiet = (ms) => { quietUntil = performance.now() + ms; };
   let online = null, pending = false;   // online game: {id, me, names, started, timer}; pending = a move is on its way to the server
   let lastDice = null, fell = [], bannerShown = false;   // bannerShown: the game-over banner has been shown for this game     // the last dice roll shown in the Dice card; attacking armies lost, to animate     // turn timer: seconds per human turn (0 = off), and when the running one ends
 
@@ -41,6 +47,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const nameOf = (p) => (online && online.names[p] ? ` (${online.names[p]})` : "");
 
+  document.addEventListener("panelbox-open", () => { if (g) draw(); });   // a box was opened: fill it in
   function draw() {
     const who = viewer();
     const view = (t) => (who ? Fog.view(g, who, t) : Object.assign({ state: "visible" }, t));
@@ -54,7 +61,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   // Pointer moves only redraw the rings layer and the panel, not the whole map.
   function drawOver() {
     const o = hover && canAct() ? R.option(g, g.current, hover, buildMode) : null;
-    Board.overlay($("board"), g, { hover, option: o, bank: o ? g.players[g.current].bank : undefined, supply: o ? g.players[g.current].supply : undefined });
+    Board.overlay($("board"), g, { hover, option: o, menu: menuUI, bank: o ? g.players[g.current].bank : undefined, supply: o ? g.players[g.current].supply : undefined });
     drawPanel(o);
     if (menuUI) {
       const t = tapped && canAct() ? g.map.tiles.get(tapped.key) : null;
@@ -66,10 +73,10 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     if (mode === "close") { tapped = null; hover = null; drawOver(); return; }
     if (mode === "end") { endTurn(); return; }
     const t = tapped && g.map.tiles.get(tapped.key);
-    if (!t) return;
+    if (!t || tooSoon()) return;
     buildMode = mode; hover = t;
     clickHex(t);
-    buildMode = null; drawOver();
+    buildMode = null; drawOver(); quiet(450);
   }
 
   function drawPanel(o) {
@@ -102,22 +109,26 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
       btn.classList.toggle("on", btn.dataset.kind === buildMode);
       btn.disabled = !mine;
     });
+    // Boxes folded with their eye (panelboxes.js) are not filled in: less work on every redraw.
+    const shown = (id) => { const c = $(id).closest(".card"); return !(c && c.hasAttribute("data-hidden")); };
     // Every side: cities, army supply · armies on the map / limit, resources.
-    $("sides").innerHTML = g.order.map((p) => {
+    if (shown("sides")) $("sides").innerHTML = g.order.map((p) => {
       const t = statsOf(p), out = g.out[p];
       const who = online && online.names[p] ? esc(online.names[p]) : isHuman(p) ? "human" : window.AIStyles.label(g, p);
       return `<tr class="${out ? "out" : ""} ${p === g.current && !g.winner ? "now" : ""}"><td><span class="dot p${p}"></span>${N[p]}</td>`
         + `<td>${who}</td><td>${out ? "out" : t.cities}</td><td>${out ? "" : g.players[p].supply + " · " + t.armies + "/" + t.cap + " out · +" + t.armyIncome}</td><td>${out ? "" : g.players[p].bank}</td></tr>`;
     }).join("");
     // Land bar: each side's share of the land, then the wild, then no-man's land.
-    const land = g.map.list.filter((t) => t.land), total = Math.max(1, land.length);
-    const owners = g.order.concat([R.WILD, 0]);
-    const landOf = (p) => (g.land ? g.land[p] || 0 : land.filter((t) => t.owner === p).length);
-    $("landbar").innerHTML = owners.map((p) => {
-      const n = landOf(p);
-      return n ? `<div class="seg p${p}" style="width:${(100 * n / total).toFixed(2)}%" title="${N[p]}: ${n}"></div>` : "";
-    }).join("");
-    $("barlabel").textContent = "Land: " + owners.map((p) => `${p === R.WILD ? "wild" : p === 0 ? "open" : N[p]} ${landOf(p)}`).join(" · ");
+    if (shown("landbar")) {
+      const land = g.map.list.filter((t) => t.land), total = Math.max(1, land.length);
+      const owners = g.order.concat([R.WILD, 0]);
+      const landOf = (p) => (g.land ? g.land[p] || 0 : land.filter((t) => t.owner === p).length);
+      $("landbar").innerHTML = owners.map((p) => {
+        const n = landOf(p);
+        return n ? `<div class="seg p${p}" style="width:${(100 * n / total).toFixed(2)}%" title="${N[p]}: ${n}"></div>` : "";
+      }).join("");
+      $("barlabel").textContent = "Land: " + owners.map((p) => `${p === R.WILD ? "wild" : p === 0 ? "open" : N[p]} ${landOf(p)}`).join(" · ");
+    }
     $("hint").textContent = o ? o.text : buildMode === "bomb" ? `Bombard (${R.SETTINGS.bombCost}): click an enemy hex you can see. Esc cancels.` : buildMode ? `Building a ${window.Buildings.TYPES[buildMode].name.toLowerCase()}: point at your land.`
       : mine ? "Click a hex to see what it would do, click it again to do it. Wheel = zoom, drag = " + (g.map.globe ? "turn the globe; the mini map turns it to any spot." : "move the map.") : "";
     $("endturn").disabled = !mine;
@@ -134,9 +145,11 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     }
     $("seed").textContent = g.seed;
     $("mapkind").textContent = `${R.SIZES[g.size].name}, ${g.map.kind}`;
-    $("log").innerHTML = g.log.slice(0, 8).map((l) => `<li>${l}</li>`).join("");
-    $("dicebox").innerHTML = Extras.diceCard(lastDice);
-    $("dicepreview").innerHTML = Extras.preview(g, o, hover);              // your dice against theirs before you click
+    if (shown("log")) $("log").innerHTML = g.log.slice(0, 8).map((l) => `<li>${l}</li>`).join("");
+    if (shown("dicebox")) {
+      $("dicebox").innerHTML = Extras.diceCard(lastDice);
+      $("dicepreview").innerHTML = Extras.preview(g, o, hover);              // your dice against theirs before you click
+    }
     $("surrender").disabled = !!g.winner || (online ? !online.me || !online.started || !!g.out[online.me] : !mine);
   }
 
@@ -416,8 +429,9 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     const grp = e.target.closest ? e.target.closest("g.hex") : null;
     const t = grp ? g.map.tiles.get(grp.getAttribute("data-key")) : null;
     if (!t) { tapped = null; hover = null; drawOver(); return; }   // clicked off the map: clear the selection
-    if (!tapped || t.key !== tapped.key) { tapped = t; hover = t; drawOver(); return; }   // compared by position: online games rebuild the map after every move
-    hover = t; clickHex(t);                    // stays selected, so more clicks on the same hex (more dice rolls) act at once
+    if (tooSoon()) return;                     // too soon after the last click (busy page or a double / triple click)
+    if (!tapped || t.key !== tapped.key) { tapped = t; hover = t; drawOver(); quiet(250); return; }   // compared by position: online games rebuild the map after every move
+    hover = t; clickHex(t); quiet(450);        // stays selected, so more clicks on the same hex (more dice rolls) act, after a short pause
   });
   document.querySelectorAll(".bbtn").forEach((btn) => btn.addEventListener("click", () => setBuild(btn.dataset.kind)));
   $("board").addEventListener("contextmenu", (e) => { if (buildMode) { e.preventDefault(); buildMode = null; drawOver(); } });

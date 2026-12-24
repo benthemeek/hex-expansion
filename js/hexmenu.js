@@ -47,12 +47,17 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
     // A little person in your colour at the far left, then resources and army supply.
     const who = `<svg class="hm-who p${p}" viewBox="0 0 16 18" aria-label="${(window.Rules.NAMES || {})[p] || "You"}"><title>${(window.Rules.NAMES || {})[p] || "You"}</title>`
       + `<circle cx="8" cy="5" r="4"/><path d="M1 18c0-5 3-8 7-8s7 3 7 8z"/></svg>`;
-    const stats = `${who}<span class="hm-stats"><span class="hm-stat${zero(pl.bank)}" title="Resources">${pl.bank} 💰</span>`
-      + `<span class="hm-stat${zero(pl.supply)}" title="Army supply">${pl.supply} ⚔</span></span>`;
+    // What a second click on the hex takes, in red after each number ("7 −1 💰"); "+1" in green when it gives one back.
+    const cost = main.kind ? main.cost || 1 : 0;
+    const army = main.kind === "place" ? -1 : main.kind === "pickup" ? 1 : main.kind === "attack" || main.kind === "siege" ? (main.info && main.info.sink ? 0 : -1) : 0;
+    const delta = (d) => (d ? `<span class="${d < 0 ? "hm-minus" : "hm-plus"}">${d < 0 ? "−" + -d : "+" + d}</span>` : "");
+    const stats = `${who}<span class="hm-stats${main.kind && !main.ok ? " cant" : ""}"><span class="hm-stat${zero(pl.bank)}" title="Resources">${pl.bank}${delta(-cost)} 💰</span>`
+      + `<span class="hm-stat${zero(pl.supply)}" title="Army supply">${pl.supply}${delta(army)} ⚔</span></span>`;
     const icons = `<span class="hm-bar">` + stats + `<span class="hm-icons"><button type="button" class="hm-eye${helpOn ? "" : " off"}" title="${helpOn ? "Hide the help text" : "Show the help text"}">👁</button>`
       + `<button type="button" class="hm-close" title="Close (Esc)">✕</button></span></span>`;
     const lead = main.kind ? `<b class="hm-lead${main.ok ? "" : " no"}">${mainLabel(main, t)}</b>` : "";
     let html = `<div class="hm-top${helpOn ? "" : " hm-compact"}">${icons}${helpOn ? `<div class="hm-text">${lead}${main.text || ""}</div>` : ""}</div>`;
+    html += window.Extras ? window.Extras.menuDice(g, main, t) : "";      // attacks: your dice against theirs, and the chance
     // Buildings allowed on this hex (ones you can't afford yet are greyed, with their price) and Bombard, all on one row.
     const builds = Object.keys(B.TYPES).map((k) => ({ k, o: R.option(g, p, t, k) }))
       .filter(({ o }) => o.ok || /costs \d+, you have/.test(o.text));

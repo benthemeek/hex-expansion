@@ -3,7 +3,7 @@ MODULE: extras.js
 ROLE: Library (used by game.js on index.html)
 PURPOSE: Side-panel pieces of the game page: the Dice card's last roll (each side's dice, the compared pairs, who won and the armies lost), the dice preview before you attack (your dice and the defender's, with the chance to take it), and the Surrender button (asks to be sure, then ends the game; online it asks the server).
 INPUT: Extras.diceCard(lastRoll) -> HTML; Extras.preview(game, option, hoveredHex) -> HTML ("" when the click rolls no dice); Extras.surrender(button, {state() -> {g, online, mine}, done()}) wires the button.
-OUTPUT: window.Extras = {diceCard, preview, surrender}.
+OUTPUT: window.Extras = {diceCard, preview, menuDice (the dice and odds, compact, for the hex menu), surrender}.
 DEPENDENCIES: rules.js (window.Rules), net.js (window.Net, online games only), loaded first.
 
 */
@@ -49,6 +49,19 @@ DEPENDENCIES: rules.js (window.Rules), net.js (window.Net, online games only), l
       + `<div class="diceodds">${pct}% chance to take it in one roll` + (c < 0.5 ? ` (about 1 in ${Math.min(9, Math.round(1 / Math.max(c, 0.01)))})` : "") + `</div>`;
   }
 
+  // The same comparison, compact, for the hex menu: a row of your dice, a row of theirs, and the chance.
+  function menuDice(g, o, t) {
+    if (!o || !t || !o.info || (o.kind !== "attack" && o.kind !== "siege")) return "";
+    const mine = o.info.attack, theirs = t.city ? R.cityNeed(g, t, o.info.bySea) : o.info.defence;
+    const one = (cls) => `<span class="die mini ${cls}">${face(6)}</span>`;
+    const row = (n, cls) => (n > 8 ? one(cls).repeat(8) + `<i>+${n - 8}</i>` : one(cls).repeat(n));
+    if (!theirs) return `<div class="hm-dice"><div class="hm-odds">✔ Sure win: nothing defends it</div></div>`;
+    const c = R.winChance(mine, theirs), pct = Math.round(c * 100);
+    return `<div class="hm-dice"><div class="hm-drow"><span class="hm-dn">${mine}</span>${row(mine, "p" + g.current)}</div>`
+      + `<div class="hm-drow"><span class="hm-dn">${theirs}</span>${row(theirs, sideOf(t.owner))}</div>`
+      + `<div class="hm-odds${c < 0.5 ? " low" : ""}">${pct}% to win a roll</div></div>`;
+  }
+
   // The Surrender button: only for a human player (yours online; the side to move on a shared screen).
   function surrender(btn, o) {
     btn.addEventListener("click", () => {
@@ -63,5 +76,5 @@ DEPENDENCIES: rules.js (window.Rules), net.js (window.Net, online games only), l
     });
   }
 
-  window.Extras = { diceCard, preview, surrender };
+  window.Extras = { diceCard, preview, menuDice, surrender };
 })();

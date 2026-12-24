@@ -13,7 +13,7 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Hex Expansion</title>
-  <link rel="stylesheet" href="style.css?v=67">
+  <link rel="stylesheet" href="style.css?v=75">
 </head>
 <body>
   <header>
@@ -55,10 +55,10 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
           </div>
         </details>
       </div>
-      <section class="card mini" title="Whole map: click to move the big map there">
+      <section class="card mini" data-title="Map" title="Whole map: click to move the big map there">
         <svg id="minimap" preserveAspectRatio="xMidYMid meet"></svg>
       </section>
-      <section class="card you" id="youcard">
+      <section class="card you" id="youcard" data-title="You">
         <h2 id="youname">You</h2>
         <div class="stat"><span>Resources</span><b id="bank">0</b></div>
         <div class="stat"><span>Next turn income</span><b id="income">0</b></div>
@@ -67,10 +67,10 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
         <div class="stat"><span>Cities</span><b id="bcities">0</b></div>
         <div class="stat"><span>Farms / barracks</span><b id="bfarms">0</b></div>
       </section>
-      <section class="card them">
+      <section class="card them" data-title="Sides">
         <table class="sides"><thead><tr><th>Side</th><th></th><th>Cities</th><th title="army supply · on the map / limit">Armies</th><th>Res.</th></tr></thead><tbody id="sides"></tbody></table>
       </section>
-      <section class="card build">
+      <section class="card build" data-title="Build">
         <h2>Build <span class="small">(then click your land · Esc cancels)</span></h2>
         <div class="buildrow">
           <button class="bbtn" data-kind="farm" title="+1 resource every turn and room for 1 more army on the map. Plain land next to your city.">🌾 Farm <b>4</b></button>
@@ -80,17 +80,21 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
           <button class="bbtn bomb" data-kind="bomb" title="Clear one enemy hex you can see, anywhere (even across water): its army or ship and its building are destroyed, and the hex turns wild (next round it goes to whoever surrounds it; it can cut off land behind it). Not cities. No dice.">💣 Bombard <b>10</b></button>
         </div>
       </section>
-      <div class="bar" id="landbar"></div>
-      <div id="barlabel" class="small"></div>
-      <section class="card dice" id="dicecard">
+      <section class="card land" data-title="Land">
+        <div class="bar" id="landbar"></div>
+        <div id="barlabel" class="small"></div>
+      </section>
+      <section class="card dice" id="dicecard" data-title="Dice">
         <h2>Dice</h2>
         <div id="dicepreview" class="small dicepreview"></div>
         <div id="dicebox" class="small">No rolls yet.</div>
         <label class="rollall" title="Saves clicking: the same as clicking again after each lost roll"><input type="checkbox" id="rollall"> Roll all: keep rolling until the hex or city falls, you run out of resources, or (cities) you have no army left beside it. 1 resource per roll.</label>
       </section>
-      <p id="hint"></p>
-      <div class="small">Map number <b id="seed"></b> · <span id="mapkind"></span></div>
-      <ul id="log"></ul>
+      <section class="card logcard" data-title="Log">
+        <p id="hint"></p>
+        <div class="small">Map number <b id="seed"></b> · <span id="mapkind"></span></div>
+        <ul id="log"></ul>
+      </section>
       <details>
         <summary>How to play</summary>
         <p class="inspired">Inspired by the board games <b>Risk</b> and <b>Catan</b>, and by the computer game <b>Pendulous</b>.</p>
@@ -177,28 +181,29 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
       <div class="buttons"><button class="primary" type="submit">Start</button><button type="button" id="setupcancel">Cancel</button></div>
     </form>
   </dialog>
-  <script data-cfasync="false" src="js/globe-geo.js?v=67"></script>
-  <script data-cfasync="false" src="js/hexgrid.js?v=67"></script>
-  <script data-cfasync="false" src="js/globemap.js?v=67"></script>
-  <script data-cfasync="false" src="js/fog.js?v=67"></script>
-  <script data-cfasync="false" src="js/buildings.js?v=67"></script>
-  <script data-cfasync="false" src="js/ships.js?v=67"></script>
-  <script data-cfasync="false" src="js/dice.js?v=67"></script>
-  <script data-cfasync="false" src="js/turns.js?v=67"></script>
-  <script data-cfasync="false" src="js/rules.js?v=67"></script>
-  <script data-cfasync="false" src="js/ai-styles.js?v=67"></script>
-  <script data-cfasync="false" src="js/ai.js?v=67"></script>
-  <script data-cfasync="false" src="js/icons.js?v=67"></script>
-  <script data-cfasync="false" src="js/board.js?v=67"></script>
-  <script data-cfasync="false" src="js/globeboard.js?v=67"></script>
-  <script data-cfasync="false" src="js/camera.js?v=67"></script>
-  <script data-cfasync="false" src="js/minimap.js?v=67"></script>
-  <script data-cfasync="false" src="js/net.js?v=67"></script>
-  <script data-cfasync="false" src="js/extras.js?v=67"></script>
-  <script data-cfasync="false" src="js/hexmenu.js?v=67"></script>
-  <script data-cfasync="false" src="js/seaticons.js?v=67"></script>
-  <script data-cfasync="false" src="js/game.js?v=67"></script>
-  <script data-cfasync="false" src="js/endchart.js?v=67"></script>
-  <script data-cfasync="false" src="js/dock.js?v=67"></script>
+  <script data-cfasync="false" src="js/globe-geo.js?v=75"></script>
+  <script data-cfasync="false" src="js/hexgrid.js?v=75"></script>
+  <script data-cfasync="false" src="js/globemap.js?v=75"></script>
+  <script data-cfasync="false" src="js/fog.js?v=75"></script>
+  <script data-cfasync="false" src="js/buildings.js?v=75"></script>
+  <script data-cfasync="false" src="js/ships.js?v=75"></script>
+  <script data-cfasync="false" src="js/dice.js?v=75"></script>
+  <script data-cfasync="false" src="js/turns.js?v=75"></script>
+  <script data-cfasync="false" src="js/rules.js?v=75"></script>
+  <script data-cfasync="false" src="js/ai-styles.js?v=75"></script>
+  <script data-cfasync="false" src="js/ai.js?v=75"></script>
+  <script data-cfasync="false" src="js/icons.js?v=75"></script>
+  <script data-cfasync="false" src="js/board.js?v=75"></script>
+  <script data-cfasync="false" src="js/globeboard.js?v=75"></script>
+  <script data-cfasync="false" src="js/camera.js?v=75"></script>
+  <script data-cfasync="false" src="js/minimap.js?v=75"></script>
+  <script data-cfasync="false" src="js/net.js?v=75"></script>
+  <script data-cfasync="false" src="js/extras.js?v=75"></script>
+  <script data-cfasync="false" src="js/hexmenu.js?v=75"></script>
+  <script data-cfasync="false" src="js/panelboxes.js?v=75"></script>
+  <script data-cfasync="false" src="js/seaticons.js?v=75"></script>
+  <script data-cfasync="false" src="js/game.js?v=75"></script>
+  <script data-cfasync="false" src="js/endchart.js?v=75"></script>
+  <script data-cfasync="false" src="js/dock.js?v=75"></script>
 </body>
 </html>
