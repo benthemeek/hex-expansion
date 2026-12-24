@@ -343,3 +343,30 @@ body.online #newgame, body.online #replay, body.online #watch { display: none; }
   body { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
   html, body { overflow-x: hidden; }
 }
+
+/* Game clock beside the turn counter (game.js) */
+.gameclock { margin-left: 12px; padding-left: 12px; border-left: 1px solid #3c4260; font-size: 15px; font-weight: 700; color: #c9ced8; }
+
+/* End-of-game charts in the win banner (endchart.js) */
+.wb-box { max-height: 94%; overflow-y: auto; }
+.wb-chart { margin: 0 auto 22px; max-width: 760px; text-align: left; }
+.ec-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; font-size: 15px; margin-bottom: 8px; color: #e8edf3; }
+.ec-key { display: inline-block; width: 18px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; background: currentColor; }
+.ec-key.p1 { color: var(--p1); } .ec-key.p2 { color: var(--p2); } .ec-key.p3 { color: var(--p3); } .ec-key.p4 { color: var(--p4); }
+.ec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ec-card { background: #171b26; border-radius: 10px; padding: 8px 8px 2px; }
+.ec-title { font-size: 14px; font-weight: 700; color: #e8edf3; margin: 0 0 2px 4px; }
+.ec-svg { width: 100%; height: auto; display: block; touch-action: none; }
+.ec-gridline { stroke: #2a3042; stroke-width: 1; }
+.ec-axis { stroke: #4a5170; stroke-width: 1; }
+.ec-tick { fill: #8d95a8; font-size: 10px; }
+.ec-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ec-line.p1 { stroke: var(--p1); } .ec-line.p2 { stroke: var(--p2); } .ec-line.p3 { stroke: var(--p3); } .ec-line.p4 { stroke: var(--p4); }
+.ec-cursor { stroke: #e8edf3; stroke-width: 1; stroke-dasharray: 3 3; }
+.ec-hit { fill: transparent; cursor: crosshair; }
+.ec-read { min-height: 2.6em; margin-top: 8px; font-size: 14px; color: #c9ced8; text-align: center; }
+.ec-read span { display: inline-block; margin: 2px 10px; }
+.ec-none { color: #8d95a8; text-align: center; }
+@media (max-width: 600px) { .ec-grid { grid-template-columns: 1fr; } .wb-box { padding: 20px 12px; } }
+.wb-box:has(.ec-grid) { padding-top: 22px; }
+.wb-box:has(.ec-grid) .wb-title { font-size: clamp(40px, 7vw, 84px); line-height: 1.05; }

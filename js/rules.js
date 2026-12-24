@@ -52,6 +52,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     // Seats that are off leave their cities to the wild; all unclaimed land is the wild's.
     for (const t of map.list) if (t.land && (!t.owner || !order.includes(t.owner))) t.owner = WILD;
     const g = { seed, size, shape, fogOff: !!opts.fogOff, fov: !!opts.fov, seats, order, out: {}, map, turn: 1, current: order[0], winner: 0, log: [], players: {}, lastRoll: null,
+      startedAt: Date.now(), history: [],   // when the game began (game clock) and each turn's numbers per side (end-of-game charts, Turns.record)
       turnLimit: opts.turnLimit > 0 ? opts.turnLimit : 0 };
     order.forEach((p, i) => { g.players[p] = { bank: Math.round(SETTINGS.lateBonus * i / (order.length - 1)), gained: 0, supply: 0 }; });
     updateSupply(g);

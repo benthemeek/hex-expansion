@@ -3,7 +3,7 @@ MODULE: turns.js
 ROLE: Library (used by rules.js on index.html)
 PURPOSE: The turn cycle: starting a seat's turn (cut-off land, armies, ships and sea lanes get one turn to reconnect, then are lost to whoever surrounds them; starved wild land goes to the seat that cut it off; new buildings start working; income; new armies join the army supply (unused ones are kept)), ending a turn (landings that aren't joined to a city starve; the next seat still in the game plays; a new round), the turn limit (most cities, then most land, wins), and surrendering (ends the game).
 INPUT: Turns.startTurn(game, seat); Turns.endTurn(game); Turns.surrender(game, seat). Uses the shared helpers rules.js gives it in Rules.inner (updateSupply, stats, say, plural, patches, give, handOver, gotText, enclose, checkOut), looked up when called.
-OUTPUT: window.Turns = {startTurn, endTurn, surrender (seat gives up: the game ends, the last other side or the side with most cities wins)}; changes the game in place (current seat, turn, owners, banks, log, winner).
+OUTPUT: window.Turns = {startTurn, endTurn, surrender (seat gives up: the game ends, the last other side or the side with most cities wins), record (note every side's resources, army supply, hexes and cities for this turn in game.history, for the end-of-game charts)}; changes the game in place (current seat, turn, owners, banks, log, winner).
 DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), rules.js (window.Rules: SETTINGS, NAMES, WILD, isSeat and Rules.inner), loaded before a game starts.
 
 */
@@ -59,6 +59,17 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), rules.js (window.Rul
     // New armies join the supply, but armies on the map plus the supply never go over the army cap: extra ones are not added.
     pl.supply = Math.max(0, Math.min(pl.supply + s.armyIncome, s.cap - s.armies));
     say(g, `Turn ${g.turn}: ${NAMES[p]} gets ${plural(pl.gained, "resource")}.`);
+    record(g);
+  }
+
+  // One point per turn for the end-of-game charts: every side's [resources, army supply, hexes held, cities].
+  // Later calls in the same turn replace the turn's point, so each turn keeps its latest numbers.
+  function record(g) {
+    if (!g.history) g.history = [];
+    const v = {};
+    for (const q of g.order) { const s = stats(g, q); v[q] = [g.players[q].bank, g.players[q].supply, s.land, s.cities]; }
+    const last = g.history[g.history.length - 1];
+    if (last && last.turn === g.turn) last.v = v; else g.history.push({ turn: g.turn, v });
   }
 
   function endTurn(g) {
@@ -117,5 +128,5 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), rules.js (window.Rul
     return true;
   }
 
-  window.Turns = { startTurn, endTurn, surrender };
+  window.Turns = { startTurn, endTurn, surrender, record };
 })();

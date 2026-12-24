@@ -61,7 +61,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     const N = R.NAMES, of = g.turnLimit ? ` of ${g.turnLimit}` : "";
     // Big turn counter at the top: "TURN 12 / 75", framed in the colour of the side to move; red in the last 5 turns.
     const tc = $("turncount");
-    $("tcnum").textContent = g.turn;
+    $("tcnum").textContent = g.turn; gameClock();
     $("tcof").textContent = g.turnLimit ? `/ ${g.turnLimit}` : "";
     tc.className = "turncount" + (g.winner ? "" : ` p${g.current}`) + (g.turnLimit && g.turnLimit - g.turn < 5 ? " late" : "");
     tc.style.setProperty("--done", g.turnLimit ? `${Math.min(100, 100 * g.turn / g.turnLimit).toFixed(1)}%` : "0%");
@@ -171,6 +171,8 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     $("wbtitle").textContent = w > 0 ? `🏆 ${N[w]} wins!` : "No winner";
     $("wbwhy").textContent = w > 0 && /wins!$/.test(why) ? `${N[w]} is the last side standing on turn ${g.turn}.` : why;
     $("wbstats").innerHTML = g.order.map((p) => { const s = statsOf(p); return `<span><b style="color:var(--p${p})">${N[p]}</b> ${g.out[p] ? "out" : `${s.cities} cities · ${s.land} land`}</span>`; }).join("");
+    if (window.Turns) window.Turns.record(g);        // the final numbers become the charts' last point
+    window.EndChart.draw($("wbchart"), g);
     $("winbanner").hidden = false;
   }
 
@@ -210,6 +212,14 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     if (left === 0) { deadline = 0; if (online) return; g.log.unshift(`${R.NAMES[g.current]} ran out of time.`); endTurn(); }   // online: the server ends it
   }
   setInterval(tick, 250);
+  // Game clock by the turn counter: hours and minutes since the game began; it stops when the game ends.
+  function gameClock() {
+    if (!g || !g.startedAt) return;
+    if (g.winner && !g.endedAt) g.endedAt = Date.now();
+    const mins = Math.max(0, Math.floor(((g.endedAt || Date.now()) - g.startedAt) / 60000));
+    $("gameclock").textContent = `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}m`;
+  }
+  setInterval(gameClock, 5000);
 
   function endTurn() {
     if (!canAct()) return;
@@ -413,9 +423,11 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   const code = (params.get("seats") || "hc--").padEnd(4, "-");
   const seats = {};
   [1, 2, 3, 4].forEach((p, i) => { seats[p] = FROM[code[i]] || "off"; });
+  const fresh = !location.search;                  // a plain visit (no map in the address): small map, Red = Expert, New game screen first
+  if (fresh) seats[2] = "expert";
   if (params.get("watch") === "1") { seats[1] = "balanced"; seats[2] = "balanced"; }
   if (/^[a-f0-9]{10}$/.test(params.get("online") || "")) startOnline(params.get("online"));
-  else newGame(parseInt(params.get("seed"), 10), params.get("size") || "medium", seats, parseInt(params.get("timer"), 10), parseInt(params.get("limit"), 10), params.get("shape") || "flat",
+  else newGame(parseInt(params.get("seed"), 10), params.get("size") || (fresh ? "small" : "medium"), seats, parseInt(params.get("timer"), 10), parseInt(params.get("limit"), 10), params.get("shape") || "flat",
     { fogOff: params.get("fog") === "off", fov: params.get("fov") === "on" });
-  if (params.get("setup") === "1" && !params.get("online")) openSetup(false);   // from the lobby's Single player button: pick seats, size and styles first
+  if ((params.get("setup") === "1" || fresh) && !params.get("online")) openSetup(false);   // from the lobby's Single player button: pick seats, size and styles first
 })();
