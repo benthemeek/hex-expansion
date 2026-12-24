@@ -1,0 +1,140 @@
+/*
+MODULE: icons.js
+ROLE: Library (used by board.js on index.html)
+PURPOSE: Draws the little 3D-looking pictures that stand on the hexes: castles for cities (flag in the owner's colour), grey snow-capped mountains on hills, ships (a boat with a sail in its side's colour), cities (walled blocks, gold for starting cities, with a wooden dock when they touch water), armies (tokens), hills (pyramids), forests (cones), fort ruins, water waves, and the four buildings (farm, barracks, harbour, watchtower). Every picture stays within about 17 px of its hex centre and 20 px above it (hexes are 52 px wide), so nothing spills into the next hex.
+INPUT: Icons.draw(kind, parent <g>, x, y, opts) with kind one of city, army, ship, hill, forest, ruins, waves, farm, barracks, harbour, tower; opts {side: "p1"-"p4" (seat colour), faded: bool, dock: bool (city touching water), home: bool (starting city, drawn gold)}.
+OUTPUT: window.Icons = {draw, TILT_UP}: SVG shapes added to parent.
+DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
+
+*/
+(function () {
+  "use strict";
+  const SVG = "http://www.w3.org/2000/svg";
+  const TILT_UP = 0.55;     // how far a block's top face leans back (depth -> upward shift)
+  const SCALE = 1.25;       // picture size (1.25 still keeps them inside a hex)
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(SVG, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    parent.appendChild(e);
+    return e;
+  }
+  const P = (pts) => pts.map(([x, y]) => x.toFixed(1) + "," + y.toFixed(1)).join(" ");
+
+  // A box standing on the ground at (x, y): width w, depth d (drawn up and right), height h.
+  // Front face uses `cls`, the right side is shaded, the top is lit.
+  function box(g, x, y, w, h, d, cls) {
+    const dx = d * 0.6, dy = d * TILT_UP, l = x - w / 2, r = x + w / 2;
+    el("polygon", { points: P([[r, y], [r + dx, y - dy], [r + dx, y - h - dy], [r, y - h]]), class: cls + " dark" }, g);
+    el("polygon", { points: P([[l, y - h], [r, y - h], [r + dx, y - h - dy], [l + dx, y - h - dy]]), class: cls + " lit" }, g);
+    el("polygon", { points: P([[l, y], [r, y], [r, y - h], [l, y - h]]), class: cls }, g);
+  }
+
+  // A pyramid / cone with a lit left half and a shaded right half.
+  function peak(g, x, y, w, h, cls) {
+    el("polygon", { points: P([[x - w / 2, y], [x, y - h], [x, y + 2]]), class: cls + " lit" }, g);
+    el("polygon", { points: P([[x, y + 2], [x, y - h], [x + w / 2, y]]), class: cls + " dark" }, g);
+  }
+
+  // A grey mountain peak with a jagged snow cap on its top third (lit left face, shaded right face).
+  function mountain(g, x, y, w, h) {
+    peak(g, x, y, w, h, "rock");
+    const k = 0.38, sy = y - h + h * k, lx = x - (w / 2) * k, rx = x + (w / 2) * k;
+    el("polygon", { points: P([[x, y - h], [lx, sy], [x - w * 0.09, sy - h * 0.07], [x, sy + h * 0.06]]), class: "snow lit" }, g);
+    el("polygon", { points: P([[x, y - h], [x, sy + h * 0.06], [x + w * 0.1, sy - h * 0.05], [rx, sy]]), class: "snow dark" }, g);
+  }
+
+  // Battlements: a row of small blocks along the front top edge of a wall (centre x, top y, width w).
+  function merlons(g, x, y, w, cls) {
+    const n = Math.max(2, Math.round(w / 3.2)), step = w / n;
+    for (let i = 0; i < n; i += 1) if (i % 2 === 0 || n === 2) box(g, x - w / 2 + step * (i + 0.5), y, step, 1.8, 1.2, cls);
+  }
+
+  const DRAW = {
+    city(g, x, y, o) {
+      if (o.dock) {                                         // port city: a little wooden dock in front
+        box(g, x + 5, y + 9, 14, 1.5, 6, "wood");
+        for (const dx of [-1, 5, 11]) box(g, x + dx, y + 10.5, 1.6, 3, 1.5, "wood");
+      }
+      // A castle: a tall keep with a flag at the back, a curtain wall with a gate, two corner towers, all battlemented.
+      const m = o.home ? "gold" : "stone";                  // starting cities (capitals) are gold
+      box(g, x, y - 1, 8, 13, 5, m);                        // keep
+      merlons(g, x, y - 14, 8, m);
+      el("path", { d: `M${x + 1.5},${y - 15} V${y - 22}`, class: "mast" }, g);                        // flagpole
+      el("polygon", { points: P([[x + 1.5, y - 22], [x + 8, y - 20.2], [x + 1.5, y - 18.4]]), class: "flag flag-" + (o.side || "p0") }, g);
+      box(g, x, y + 5, 20, 5, 4, m);                        // curtain wall
+      merlons(g, x, y, 20, m);
+      el("path", { d: `M${x - 2.2},${y + 5} v-2.6 a2.2,2.2 0 0 1 4.4,0 v2.6 Z`, class: "gate" }, g);  // gate
+      for (const tx of [x - 10, x + 10]) {                  // corner towers, taller than the wall
+        box(g, tx, y + 6, 5.5, 10, 3.5, m);
+        merlons(g, tx, y - 4, 5.5, m);
+        el("rect", { x: tx - 0.6, y: y - 1, width: 1.2, height: 2.6, class: "gate" }, g);         // arrow slit
+      }
+    },
+    army(g, x, y, o) {
+      const rx = 8, ry = 3.2, h = 9, c = "army army-" + o.side;
+      el("ellipse", { cx: x, cy: y + 4, rx: rx + 2, ry: ry + 1, class: "shadow" }, g);
+      el("path", { d: `M${x - rx},${y + 3} V${y + 3 - h} A${rx},${ry} 0 0 0 ${x + rx},${y + 3 - h} V${y + 3} A${rx},${ry} 0 0 1 ${x - rx},${y + 3} Z`, class: c + " dark" }, g);
+      el("ellipse", { cx: x, cy: y + 3 - h, rx, ry, class: c + " lit" }, g);
+      el("path", { d: `M${x - 4},${y - 1} l4,-3 l4,3`, class: "chevron" }, g);
+    },
+    ship(g, x, y, o) {                                     // a small boat: wooden hull, mast, sail in the seat's colour
+      el("ellipse", { cx: x, cy: y + 6, rx: 12, ry: 3, class: "shadow" }, g);
+      el("path", { d: `M${x - 11},${y + 1} H${x + 11} L${x + 7},${y + 6} H${x - 7} Z`, class: "hull" }, g);
+      el("path", { d: `M${x},${y + 1} V${y - 15}`, class: "mast" }, g);
+      el("path", { d: `M${x + 1},${y - 14} L${x + 9},${y - 2} H${x + 1} Z`, class: "army army-" + o.side + " lit" }, g);
+      el("path", { d: `M${x - 1},${y - 12} L${x - 7},${y - 2} H${x - 1} Z`, class: "army army-" + o.side + " dark" }, g);
+    },
+    hill(g, x, y) {                                        // snow-capped grey mountains
+      mountain(g, x - 5, y + 4, 17, 15);
+      mountain(g, x + 6, y + 5, 14, 11);
+    },
+    forest(g, x, y) {                                      // pine trees: a trunk and three stacked, narrowing tiers
+      for (const [dx, dy, k] of [[-7, -1, 0.85], [7, 0, 0.9], [0, 5, 1]]) {
+        const bx = x + dx, by = y + dy;
+        el("path", { d: `M${bx},${by - 1} v4`, class: "trunk" }, g);
+        for (const [up, w, h] of [[0, 10, 7], [4.5, 7.6, 6.5], [8.5, 5, 6]]) peak(g, bx, by - up * k, w * k, h * k, "tree");
+      }
+    },
+    ruins(g, x, y) {
+      box(g, x - 7, y + 3, 5, 8, 3, "ruin");
+      box(g, x + 1, y + 4, 4, 4, 3, "ruin");
+      box(g, x + 8, y + 2, 4, 6, 3, "ruin");
+      box(g, x - 2, y + 6, 14, 2, 4, "ruin");
+    },
+    waves(g, x, y) {
+      el("path", { d: `M${x - 10},${y - 2} q3,-3 6,0 t6,0 M${x - 2},${y + 4} q3,-3 6,0 t6,0`, class: "wave" }, g);
+    },
+    farm(g, x, y) {
+      let d = "";
+      for (let i = -2; i <= 2; i++) d += `M${x - 12 + Math.abs(i) * 2.5},${y + i * 2.6} H${x + 12 - Math.abs(i) * 2.5} `;
+      el("path", { d, class: "farm" }, g);
+      box(g, x + 8, y - 3, 4, 4, 3, "barn");
+    },
+    barracks(g, x, y) {
+      box(g, x, y + 3, 16, 6, 6, "wood");
+      el("polygon", { points: P([[x - 8, y - 3], [x + 8, y - 3], [x + 11.6, y - 6.3], [x - 4.4, y - 6.3]]), class: "roof" }, g);
+      el("path", { d: `M${x - 6},${y - 5} V${y - 14} l6,2 l-6,2`, class: "flag" }, g);
+    },
+    harbour(g, x, y) {
+      box(g, x - 3, y + 5, 16, 2, 6, "wood");                // pier
+      box(g, x - 9, y + 5, 2, 5, 2, "wood");
+      box(g, x + 3, y + 5, 2, 5, 2, "wood");
+      el("path", { d: `M${x + 6},${y - 11} v12 M${x + 2},${y - 7} h8 M${x},${y - 3} q6,7 12,0`, class: "anchor" }, g);
+    },
+    tower(g, x, y) {
+      box(g, x, y + 3, 6, 15, 4, "stone");
+      box(g, x, y - 12, 9, 3, 5, "stone");
+      el("path", { d: `M${x},${y - 17} V${y - 21} l5,1.5 l-5,1.5`, class: "flag" }, g);
+    },
+  };
+
+  function draw(kind, parent, x, y, o = {}) {
+    const g = el("g", { class: "icon icon-" + kind + (o.faded ? " faded" : ""),
+      transform: `translate(${x} ${y}) scale(${SCALE}) translate(${-x} ${-y})` }, parent);
+    DRAW[kind](g, x, y, o);
+    return g;
+  }
+
+  window.Icons = { draw, TILT_UP };
+})();

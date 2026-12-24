@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hex Expansion: globe demo</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #07090f; color: #dfe3ea; font: 14px system-ui, sans-serif; overflow: hidden; }
+    canvas { display: block; width: 100vw; height: 100vh; touch-action: none; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    .panel { position: fixed; background: rgba(16, 19, 28, 0.88); border: 1px solid #2a3042; border-radius: 10px; padding: 12px 14px; }
+    #controls { top: 12px; left: 12px; width: 250px; }
+    #controls h1 { font-size: 17px; margin: 0 0 4px; }
+    #controls p { margin: 4px 0 10px; color: #9aa3b2; font-size: 12.5px; line-height: 1.4; }
+    #controls label { display: flex; align-items: center; gap: 8px; margin: 7px 0; }
+    select, button { background: #222839; color: #dfe3ea; border: 1px solid #3a4259; border-radius: 6px; padding: 4px 8px; font: inherit; }
+    button { cursor: pointer; } button:hover { background: #2c3449; }
+    #info { bottom: 12px; left: 12px; min-width: 250px; }
+    #info b { color: #fff; }
+    .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+    #key { top: 12px; right: 12px; font-size: 12.5px; line-height: 1.7; }
+    a { color: #8ab4ff; }
+  </style>
+</head>
+<body>
+  <canvas id="globe"></canvas>
+  <div class="panel" id="controls">
+    <h1>🌍 Globe demo</h1>
+    <p>A look at a round Hex Expansion world: no map edge, every tile touches its neighbours all the way round. Drag to turn it, mouse wheel to zoom, click a tile to see its neighbours. The game rules are not on it yet.</p>
+    <label>Size <select id="size"><option value="6">Small: 362 tiles</option><option value="9" selected>Medium: 812 tiles</option><option value="12">Large: 1,442 tiles</option></select></label>
+    <label><input type="checkbox" id="spin" checked> Spin slowly</label>
+    <label><input type="checkbox" id="pents"> Outline the 12 pentagons</label>
+    <label><button id="new">🎲 New world</button><button id="zin">＋</button><button id="zout">－</button></label>
+    <p><a href="index.html">← Back to the game</a></p>
+  </div>
+  <div class="panel" id="key">
+    <div><span class="sw" style="background:#2b6f97"></span>Sea (lighter near coasts)</div>
+    <div><span class="sw" style="background:#5a9447"></span>Land &nbsp;<span class="sw" style="background:#3f7537"></span>Forest</div>
+    <div><span class="sw" style="background:#7f8b4f"></span>Hills / peaks &nbsp;<span class="sw" style="background:#dee8ee"></span>Ice</div>
+    <div>🏰 Home cities: <span class="sw" style="background:#3f7fe0"></span><span class="sw" style="background:#dd4b3e"></span><span class="sw" style="background:#f08a24"></span><span class="sw" style="background:#a066e8"></span> &nbsp;wild: <span class="sw" style="background:#e8e1cf"></span></div>
+  </div>
+  <div class="panel" id="info">Click a tile.</div>
+  <script src="js/globe-geo.js?v=2"></script>
+  <script src="js/globe-view.js?v=1"></script>
+  <script src="js/globe-demo.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,407 @@
+/*
+MODULE: game.js
+ROLE: Part (of index.html)
+PURPOSE: Runs a game on the page: the setup screen (map size, map shape (flat or globe), map number, turn limit, turn timer, and each of the four seats as Human, Computer or Off), the turn timer (counts down each human turn; at 0 the turn ends by itself), drawing the map as the human whose turn it is sees it through the fog (all of it when only computers play, or the game is over), the side panel (the mini map key, your numbers, every side's cities, armies and resources, the land bar), mouse clicks and keys for human moves, the computer's moves one at a time so you can watch, and a big "Your Turn" popup (click OK) whenever the turn passes to a person, on the same screen or online.
+INPUT: The page's elements (#board, #setup dialog, panel parts, buttons, Build buttons, zoom buttons); clicks, mouse wheel, drag, keys (E or Enter = end turn, N = new game, Esc or right-click = stop building); optional address ?seed=N&size=small|medium|large&seats=hc--&limit=turns (0 = none; left out = the size's usual limit)&timer=seconds (one letter per seat: h human, c computer, - off); or ?online=<game id> to play an online game (the server is the referee, see net.js).
+OUTPUT: The drawn game on index.html; a big 3-2-1 countdown (#flash) as your resources run out, a glowing End turn at 0, a Surrender button (extras.js), the dice preview before an attack and the last dice roll over the hex and in the Dice card (drawn by extras.js) (with Roll all: keep rolling until a hex falls, 1 resource a roll), and a short animation when an attacking army is lost, and a big game-over banner over the map (winner, why, final numbers).
+DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minimap.js, net.js (window.Fog, Buildings, Rules, AI, Board, Camera, Minimap, Net), loaded first. Also extras.js (window.Extras).
+
+*/
+(function () {
+  "use strict";
+  const R = window.Rules, AI = window.AI, Fog = window.Fog, Board = window.Board, Camera = window.Camera;
+  const AI_DELAY = 300, DEMO_DELAY = 90, DEMO_TURNS = 300;
+  const LETTER = { human: "h", balanced: "c", computer: "c", explorer: "e", aggressive: "a", turtle: "t", expert: "x", off: "-" };
+  const FROM = { h: "human", c: "balanced", e: "explorer", a: "aggressive", t: "turtle", x: "expert", "-": "off" };
+  const $ = (id) => document.getElementById(id);
+  let g = null, hover = null, busy = false, run = 0, buildMode = null, lastHuman = 0, curtain = false;
+  let turnSecs = 0, deadline = 0;
+  let online = null, pending = false;   // online game: {id, me, names, started, timer}; pending = a move is on its way to the server
+  let lastDice = null, fell = [], bannerShown = false;   // bannerShown: the game-over banner has been shown for this game     // the last dice roll shown in the Dice card; attacking armies lost, to animate     // turn timer: seconds per human turn (0 = off), and when the running one ends
+
+  const humans = () => g.order.filter((p) => g.seats[p] === "human");
+  const isHuman = (p) => g.seats[p] === "human";
+  const demo = () => humans().length === 0;
+  const seatValue = (p) => (g.seats[p] === "computer" ? (g.styles && g.styles[p]) || "balanced" : g.seats[p] || "off");   // as in the setup menus
+  const cpu = (p) => window.AIStyles.label(g, p) + " computer";
+  // Whose eyes the map is seen through: the human playing now, else the last human to play (0 = see everything).
+  function viewer() {
+    if (online) return g.winner ? 0 : online.me;
+    if (g.winner || demo()) return 0;
+    if (isHuman(g.current)) return g.current;
+    return lastHuman || humans()[0];
+  }
+  const canAct = () => (online ? !pending && online.started && !g.winner && g.current === online.me
+    : !busy && !curtain && !g.winner && isHuman(g.current)) && !curtain;
+  // Per-side numbers: an online game's copy brings them from the server (its map only shows what you can see).
+  const statsOf = (p) => (g.stats ? g.stats[p] : R.stats(g, p));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const nameOf = (p) => (online && online.names[p] ? ` (${online.names[p]})` : "");
+
+  function draw() {
+    const who = viewer();
+    const view = (t) => (who ? Fog.view(g, who, t) : Object.assign({ state: "visible" }, t));
+    Board.draw($("board"), g, { view, viewer: canAct() ? g.current : 0, starving: R.starvingTo(g) });
+    Minimap.draw(g, { view });
+    if (fell.length) { Board.fx($("board"), fell); fell = []; }
+    if (g.winner && !bannerShown) showBanner();
+    drawOver();
+  }
+
+  // Pointer moves only redraw the rings layer and the panel, not the whole map.
+  function drawOver() {
+    const o = hover && canAct() ? R.option(g, g.current, hover, buildMode) : null;
+    Board.overlay($("board"), g, { hover, option: o, bank: o ? g.players[g.current].bank : undefined, supply: o ? g.players[g.current].supply : undefined });
+    drawPanel(o);
+  }
+
+  function drawPanel(o) {
+    const me = viewer() || g.current, s = statsOf(me), mine = canAct();
+    const N = R.NAMES, of = g.turnLimit ? ` of ${g.turnLimit}` : "";
+    // Big turn counter at the top: "TURN 12 / 75", framed in the colour of the side to move; red in the last 5 turns.
+    const tc = $("turncount");
+    $("tcnum").textContent = g.turn;
+    $("tcof").textContent = g.turnLimit ? `/ ${g.turnLimit}` : "";
+    tc.className = "turncount" + (g.winner ? "" : ` p${g.current}`) + (g.turnLimit && g.turnLimit - g.turn < 5 ? " late" : "");
+    tc.style.setProperty("--done", g.turnLimit ? `${Math.min(100, 100 * g.turn / g.turnLimit).toFixed(1)}%` : "0%");
+    $("turn").textContent = online && !online.started ? "Waiting for every player to join… (they pick their seat in the lobby)"
+      : online && !g.winner && g.current !== online.me ? `Turn ${g.turn}${of}: ` + (isHuman(g.current) ? `waiting for ${N[g.current]}${nameOf(g.current)}…` : `${N[g.current]} (${cpu(g.current)}) is thinking…`)
+      : g.winner === -1 ? "No winner."
+      : g.winner ? `${N[g.winner]} wins!` + (isHuman(g.winner) && humans().length === 1 ? " 🎉" : "")
+        : demo() ? `Watching: turn ${g.turn}${of}, ${N[g.current]} to move`
+          : isHuman(g.current) ? `Turn ${g.turn}${of}: ${N[g.current]}'s move` : `Turn ${g.turn}${of}: ${N[g.current]} (${cpu(g.current)}) is thinking…`;
+    const card = $("youcard");
+    card.className = `card you p${me}`;
+    $("youname").textContent = online ? `${N[me]} (you${online.names[me] ? ", " + online.names[me] : ""})`
+      : `${N[me]}` + (isHuman(me) ? (humans().length > 1 ? " (human)" : " (you)") : ` (${cpu(me)})`);
+    $("bank").textContent = g.players[me].bank;
+    $("income").textContent = s.income;
+    $("armies").textContent = g.players[me].supply;
+    $("armiesmap").textContent = `${s.armies} / ${s.cap} · +${s.armyIncome}`;
+    $("bcities").textContent = s.cities;
+    $("bfarms").textContent = `${s.farms} / ${s.barracks}`;
+    document.querySelectorAll(".bbtn").forEach((btn) => {
+      btn.classList.toggle("on", btn.dataset.kind === buildMode);
+      btn.disabled = !mine;
+    });
+    // Every side: cities, army supply · armies on the map / limit, resources.
+    $("sides").innerHTML = g.order.map((p) => {
+      const t = statsOf(p), out = g.out[p];
+      const who = online && online.names[p] ? esc(online.names[p]) : isHuman(p) ? "human" : window.AIStyles.label(g, p);
+      return `<tr class="${out ? "out" : ""} ${p === g.current && !g.winner ? "now" : ""}"><td><span class="dot p${p}"></span>${N[p]}</td>`
+        + `<td>${who}</td><td>${out ? "out" : t.cities}</td><td>${out ? "" : g.players[p].supply + " · " + t.armies + "/" + t.cap + " out · +" + t.armyIncome}</td><td>${out ? "" : g.players[p].bank}</td></tr>`;
+    }).join("");
+    // Land bar: each side's share of the land, then the wild, then no-man's land.
+    const land = g.map.list.filter((t) => t.land), total = Math.max(1, land.length);
+    const owners = g.order.concat([R.WILD, 0]);
+    const landOf = (p) => (g.land ? g.land[p] || 0 : land.filter((t) => t.owner === p).length);
+    $("landbar").innerHTML = owners.map((p) => {
+      const n = landOf(p);
+      return n ? `<div class="seg p${p}" style="width:${(100 * n / total).toFixed(2)}%" title="${N[p]}: ${n}"></div>` : "";
+    }).join("");
+    $("barlabel").textContent = "Land: " + owners.map((p) => `${p === R.WILD ? "wild" : p === 0 ? "open" : N[p]} ${landOf(p)}`).join(" · ");
+    $("hint").textContent = o ? o.text : buildMode === "bomb" ? `Bombard (${R.SETTINGS.bombCost}): click an enemy hex you can see. Esc cancels.` : buildMode ? `Building a ${window.Buildings.TYPES[buildMode].name.toLowerCase()}: point at your land.`
+      : mine ? "Point at a hex to see what a click would do. Wheel = zoom, drag = " + (g.map.globe ? "turn the globe; the mini map turns it to any spot." : "move the map.") : "";
+    $("endturn").disabled = !mine;
+    $("endturn").classList.toggle("pulse", mine && g.players[g.current].bank === 0);
+    // Out-of-stock bar a quarter of the way down the screen: shows resources and army supply
+    // for the side whose turn it is, whenever either of them has reached 0.
+    const cur = g.players[g.current], ob = $("outbar");
+    if (!ob.dataset.wired) { ob.dataset.wired = "1"; $("ob-end").addEventListener("click", () => $("endturn").click()); }
+    ob.hidden = !(mine && !g.winner && (cur.bank === 0 || cur.supply === 0));
+    if (!ob.hidden) {
+      for (const [id, n] of [["ob-bank", cur.bank], ["ob-army", cur.supply]]) {
+        const el = $(id); el.querySelector("b").textContent = n; el.classList.toggle("zero", n === 0);
+      }
+    }
+    $("seed").textContent = g.seed;
+    $("mapkind").textContent = `${R.SIZES[g.size].name}, ${g.map.kind}`;
+    $("log").innerHTML = g.log.slice(0, 8).map((l) => `<li>${l}</li>`).join("");
+    $("dicebox").innerHTML = Extras.diceCard(lastDice);
+    $("dicepreview").innerHTML = Extras.preview(g, o, hover);              // your dice against theirs before you click
+    $("surrender").disabled = !!g.winner || (online ? !online.me || !online.started || !!g.out[online.me] : !mine);
+  }
+
+  function clickHex(t) {
+    if (!canAct()) return;
+    const p = g.current, before = g.players[p].bank, supplyBefore = g.players[p].supply;
+    const want = R.option(g, p, t, buildMode), kind = want.kind;
+    // Can't do it for lack of resources or armies: flash a big 0 for what ran out.
+    if (!want.ok && want.kind !== null) {
+      const cost = want.cost || (want.kind === "build" ? window.Buildings.TYPES[want.building].cost : want.kind === "bomb" ? R.SETTINGS.bombCost : 1);
+      const needsArmy = ["place", "attack", "siege"].includes(want.kind);
+      if (g.players[p].bank < cost) flash("💰 0", true);
+      else if (needsArmy && g.players[p].supply < 1) flash("⚔ 0", true);
+    }
+    if (online) {                             // online: the server carries out the move; its news brings the result
+      if (!want.ok) return;
+      pending = true; drawOver();
+      Net.post(`/api/games/${online.id}/act`, { key: t.key, mode: buildMode, rollAll: $("rollall").checked }).then((r) => {
+        pending = false;
+        if (r.did === "build" || r.did === "bomb") buildMode = null;
+        drawOver();
+        if (r.error) $("hint").textContent = r.error;
+      });
+      return;
+    }
+    let done = R.act(g, p, t, buildMode), rolls = 1;
+    if (done) noteRoll(1);
+    // Roll all: after a lost roll, roll again (1 resource each) until it falls or can't go on.
+    while (done === "miss" && $("rollall").checked && R.option(g, p, t).ok && R.option(g, p, t).kind === kind) {
+      done = R.act(g, p, t, buildMode);
+      noteRoll(++rolls);
+    }
+    if (done === "build" || done === "bomb") buildMode = null;
+    if (done === "bomb") fell.push(Object.assign({ boom: true }, g.lastBomb));
+    const after = g.players[p].bank;
+    if (after < before && after >= 1 && after <= 3) flash(after);
+    if (done) {
+      draw();
+      Board.spent($("board"), t.key, p, after - before, g.players[p].supply - supplyBefore, after, g.players[p].supply);   // show what the click spent
+    } else drawOver();
+  }
+
+  // Game over: a big banner over the map with the winner, why, and each side's final numbers.
+  function showBanner() {
+    bannerShown = true;
+    const N = R.NAMES, w = g.winner;
+    const why = g.log.find((l) => /surrendered|Turn limit|wins!|out of the game|Stopped after/.test(l)) || "";
+    $("winbanner").className = "winbanner" + (w > 0 ? ` p${w}` : "");
+    $("wbtitle").textContent = w > 0 ? `🏆 ${N[w]} wins!` : "No winner";
+    $("wbwhy").textContent = w > 0 && /wins!$/.test(why) ? `${N[w]} is the last side standing on turn ${g.turn}.` : why;
+    $("wbstats").innerHTML = g.order.map((p) => { const s = statsOf(p); return `<span><b style="color:var(--p${p})">${N[p]}</b> ${g.out[p] ? "out" : `${s.cities} cities · ${s.land} land`}</span>`; }).join("");
+    $("winbanner").hidden = false;
+  }
+
+  // Keep the roll just made (if any) for the Dice card, and any attacking army it cost for the animation.
+  function noteRoll(rolls) {
+    const r = g.lastRoll;
+    if (!r) return;
+    lastDice = Object.assign({ rolls }, r);
+    fell.push(...r.fell);
+  }
+
+  // Big number in the middle of the map when you get down to your last 3, 2, 1 resources.
+  function flash(n, empty) {                  // n: the number (or "💰 0" / "⚔ 0" when you ran out)
+    const f = $("flash");
+    f.textContent = n;
+    f.classList.toggle("low", n === 1 || !!empty);
+    f.classList.remove("show");
+    void f.offsetWidth;                       // restart the animation
+    f.classList.add("show");
+  }
+
+  function setBuild(kind) {
+    if (!canAct()) return;
+    buildMode = buildMode === kind ? null : kind;
+    drawOver();
+  }
+
+  // Turn timer: runs only while a human can act (not behind the pass-the-screen cover); at 0 the turn ends by itself.
+  function startClock() { deadline = turnSecs && canAct() ? Date.now() + turnSecs * 1000 : 0; tick(); }
+  function tick() {
+    const el = $("timer");
+    if (!deadline || !g || !canAct()) { el.hidden = true; return; }
+    const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    el.hidden = false;
+    el.className = `timer p${g.current}` + (left <= 10 ? " low" : "");
+    el.textContent = `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+    if (left === 0) { deadline = 0; if (online) return; g.log.unshift(`${R.NAMES[g.current]} ran out of time.`); endTurn(); }   // online: the server ends it
+  }
+  setInterval(tick, 250);
+
+  function endTurn() {
+    if (!canAct()) return;
+    if (online) {
+      pending = true; buildMode = null; deadline = 0; drawOver();
+      Net.post(`/api/games/${online.id}/end`).then((r) => { pending = false; if (r.error) $("hint").textContent = r.error; drawOver(); });
+      return;
+    }
+    deadline = 0;
+    buildMode = null;
+    lastHuman = g.current;
+    R.endTurn(g);
+    next();
+  }
+
+  // After a turn ends: the computer plays, or the next human gets the screen (behind a cover if it changes hands).
+  function next() {
+    hover = null;
+    if (g.winner) { busy = false; return draw(); }
+    if (!isHuman(g.current)) return startAi();
+    busy = false;
+    if (humans().length > 1 && lastHuman && lastHuman !== g.current) {
+      yourTurn(g.current, `${R.NAMES[g.current]}: pass the screen, then click OK to start.`);
+    }
+    lastHuman = g.current;
+    draw();
+    startClock();
+  }
+
+  // The big "Your Turn" popup: shown when the turn passes to a person; the map is blocked until they click OK.
+  function yourTurn(p, text) {
+    curtain = true; hover = null; buildMode = null;
+    if (g.map.globe && window.GlobeBoard) window.GlobeBoard.face(g, p);     // a globe turns to show this player's capital
+    $("cover").className = `cover p${p}`;
+    $("covertitle").textContent = "Your Turn";
+    $("covertext").textContent = text || "";
+    $("cover").hidden = false;
+    setTimeout(() => $("coverok").focus(), 50);
+  }
+  function closeTurnPopup() {
+    if ($("cover").hidden) return;
+    curtain = false; $("cover").hidden = true;
+    draw(); if (!online) startClock(); else tick();
+  }
+
+  // The computer plays the side whose turn it is, one move at a time.
+  function startAi() {
+    busy = true;
+    draw();
+    const game = run;
+    setTimeout(() => aiStep(game), demo() ? DEMO_DELAY : AI_DELAY);
+  }
+
+  function aiStep(game) {
+    if (game !== run) return;                  // a new game was started meanwhile
+    const m = AI.nextMove(g, g.current);
+    const did = m && R.act(g, g.current, m.tile, m.mode);
+    if (did) {
+      if (did === "bomb") fell.push(Object.assign({ boom: true }, g.lastBomb)); else noteRoll(1);
+      draw();
+      setTimeout(() => aiStep(game), demo() ? DEMO_DELAY : AI_DELAY);
+      return;
+    }
+    if (!g.winner) R.endTurn(g);
+    if (demo() && !g.winner && g.turn > DEMO_TURNS) { g.log.unshift(`Stopped after ${DEMO_TURNS} turns: no winner.`); g.winner = -1; }
+    next();
+  }
+
+  // Globe maps: dragging the board turns the ball (flat maps: dragging moves the view).
+  const globeSpin = () => Camera.setSpin(g && g.map.globe ? (dx, dy) => Board.spin($("board"), dx, dy) : null);
+
+  function newGame(seed, size, seats, timer, limit, shape, vis) {
+    vis = vis || {};                               // {fogOff, fov}: the fog options from the setup screen
+    if (seed === undefined || isNaN(seed)) seed = Math.floor(Math.random() * 99999) + 1;
+    turnSecs = timer > 0 ? timer : 0; deadline = 0;
+    run++;
+    const Z = R.SIZES[size] || R.SIZES.medium;
+    const sp = window.AIStyles.split(seats);       // setup values -> human / computer / off seats + computer styles
+    g = R.newGame(seed, { size, shape, fogOff: !!vis.fogOff, fov: !!vis.fov, seats: sp.seats, turnLimit: limit === undefined || isNaN(limit) ? Z.turns : limit });
+    g.styles = sp.styles;
+    hover = null; busy = false; buildMode = null; curtain = false; lastHuman = 0; lastDice = null; fell = [];
+    bannerShown = false; $("winbanner").hidden = true;
+    $("cover").hidden = true;
+    const code = [1, 2, 3, 4].map((p) => LETTER[seatValue(p)] || "-").join("");
+    history.replaceState(null, "", `?seed=${seed}&size=${g.size}&seats=${code}&limit=${g.turnLimit}` + (g.shape === "globe" ? "&shape=globe" : "") + (g.fogOff ? "&fog=off" : "") + (g.fov ? "&fov=on" : "") + (turnSecs ? `&timer=${turnSecs}` : ""));
+    Camera.setWorld(Board.worldBox(g)); globeSpin();
+    next();
+  }
+
+  // ---------- Online games: the server is the referee; we draw what it sends and send it our clicks. ----------
+  function startOnline(id) {
+    document.body.classList.add("online");
+    $("lobbylink").textContent = "Back to the lobby";
+    let first = true;
+    Net.follow(id, (view) => {
+      if (view.error) { $("turn").textContent = view.error; return !/No such game|no seat/i.test(view.error); }
+      const myTurnBefore = online && g && online.started && g.current === online.me && !g.winner;
+      online = { id, me: view.me, names: view.names, started: view.started, timer: view.timer };
+      g = Net.rebuild(view.game);
+      if (first) { Camera.setWorld(Board.worldBox(g)); globeSpin(); first = false; }
+      const spent = [];
+      for (const e of view.events) {
+        for (let i = 0; i < (e.rolls || []).length; i++) { const r = e.rolls[i]; lastDice = Object.assign({ rolls: i + 1 }, r); fell.push(...r.fell); }
+        if (e.bomb) fell.push(Object.assign({ boom: true }, e.bomb));
+        if (e.by === online.me && e.dBank !== undefined && e.key) spent.push(e);
+      }
+      g.lastRoll = lastDice;                  // the last roll you could see, drawn over its hex
+      if (hover) hover = g.map.tiles.get(hover.key) || null;
+      draw();
+      const p = online.me, pl = g.players[p];
+      for (const e of spent) {
+        Board.spent($("board"), e.key, p, e.dBank, e.dSupply, pl.bank, pl.supply);
+        if (e.dBank < 0 && pl.bank >= 1 && pl.bank <= 3) flash(pl.bank);
+      }
+      const myTurn = online.started && g.current === online.me && !g.winner;
+      if (myTurn && !myTurnBefore) {
+        document.title = "▶ Your turn: Hex Expansion";
+        const by = online.names && online.names[p] ? ` (${online.names[p]})` : "";
+        yourTurn(p, `You play ${R.NAMES[p]}${by}. Turn ${g.turn}.`);
+      }
+      if (!myTurn && curtain) { curtain = false; $("cover").hidden = true; }   // e.g. your time ran out before you clicked OK
+      if (!myTurn) document.title = "Hex Expansion";
+      deadline = myTurn && view.timeLeft ? Date.now() + view.timeLeft * 1000 : 0;
+      tick();
+      return true;
+    });
+  }
+
+  // Setup screen: fill it from the current game, start a new one from it.
+  function openSetup(watch) {
+    if (g) {
+      $("setsize").value = g.size;
+      $("setshape").value = g.shape === "globe" ? "globe" : "flat";
+      $("setfog").value = g.fogOff ? "off" : "on"; $("setfov").value = g.fov ? "on" : "off";
+      $("settimer").value = String(turnSecs);
+      $("setlimit").value = g.turnLimit === R.SIZES[g.size].turns ? "auto" : [...$("setlimit").options].some((o) => o.value === String(g.turnLimit)) ? String(g.turnLimit) : "auto";
+      for (const p of [1, 2, 3, 4]) $("seat" + p).value = watch ? (g.seats[p] === "off" ? "off" : g.seats[p] === "human" ? "balanced" : seatValue(p)) : seatValue(p);
+    }
+    $("setseed").value = "";
+    $("setup").showModal();
+  }
+  $("setupform").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const seats = {};
+    for (const p of [1, 2, 3, 4]) seats[p] = $("seat" + p).value;
+    if ([1, 2, 3, 4].filter((p) => seats[p] !== "off").length < 2) { $("setuperr").textContent = "Pick at least two seats."; return; }
+    $("setuperr").textContent = "";
+    $("setup").close();
+    const lim = $("setlimit").value;
+    newGame(parseInt($("setseed").value, 10), $("setsize").value, seats, parseInt($("settimer").value, 10), lim === "auto" ? undefined : parseInt(lim, 10), $("setshape").value,
+      { fogOff: $("setfog").value === "off", fov: $("setfov").value === "on" });
+  });
+  $("setupcancel").addEventListener("click", () => $("setup").close());
+
+  $("endturn").addEventListener("click", endTurn);
+  // The Menu button's list closes after picking something, or clicking anywhere else.
+  $("menu").addEventListener("click", (e) => { if (e.target.closest(".menu-items button, .menu-items a")) $("menu").open = false; });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#menu")) $("menu").open = false; });
+  Extras.surrender($("surrender"), { state: () => ({ g, online, mine: canAct() }), done: () => { deadline = 0; draw(); } });
+  $("newgame").addEventListener("click", () => openSetup(false));
+  $("replay").addEventListener("click", () => newGame(g.seed, g.size, Object.fromEntries([1, 2, 3, 4].map((p) => [p, seatValue(p)])), turnSecs, g.turnLimit, g.shape, { fogOff: g.fogOff, fov: g.fov }));
+  $("watch").addEventListener("click", () => openSetup(true));
+  $("wbnew").addEventListener("click", () => { $("winbanner").hidden = true; if (online) location.href = "lobby.html"; else openSetup(false); });
+  $("wbmap").addEventListener("click", () => { $("winbanner").hidden = true; });
+  $("coverok").addEventListener("click", closeTurnPopup);
+  Camera.attach($("board"), { zoomIn: $("zoomin"), zoomOut: $("zoomout"), fit: $("zoomfit") });
+  Minimap.attach($("minimap"));
+  Camera.onChange(Minimap.frame);
+  if (window.GlobeBoard) window.GlobeBoard.onTurn(() => drawOver());      // the globe turned: move the rings and dice with it
+  // One set of listeners on the whole board; the hex under the pointer is found from its data-key.
+  $("board").addEventListener("mousemove", (e) => {
+    const grp = e.target.closest ? e.target.closest("g.hex") : null;
+    const t = grp ? g.map.tiles.get(grp.getAttribute("data-key")) : null;
+    if (t !== hover) { hover = t; drawOver(); }
+  });
+  $("board").addEventListener("mouseleave", () => { hover = null; drawOver(); });
+  $("board").addEventListener("click", () => { if (!Camera.wasDrag() && hover) clickHex(hover); });
+  document.querySelectorAll(".bbtn").forEach((btn) => btn.addEventListener("click", () => setBuild(btn.dataset.kind)));
+  $("board").addEventListener("contextmenu", (e) => { if (buildMode) { e.preventDefault(); buildMode = null; drawOver(); } });
+  document.addEventListener("keydown", (e) => {
+    if ($("setup").open) return;
+    if (!$("cover").hidden) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); closeTurnPopup(); } return; }   // Enter means OK here, never End turn
+    if (e.key === "Escape" && buildMode) { buildMode = null; drawOver(); }
+    if (e.key === "e" || e.key === "E" || e.key === "Enter") endTurn();
+    if ((e.key === "n" || e.key === "N") && !online) openSetup(false);
+  });
+  const params = new URLSearchParams(location.search);
+  const code = (params.get("seats") || "hc--").padEnd(4, "-");
+  const seats = {};
+  [1, 2, 3, 4].forEach((p, i) => { seats[p] = FROM[code[i]] || "off"; });
+  if (params.get("watch") === "1") { seats[1] = "balanced"; seats[2] = "balanced"; }
+  if (/^[a-f0-9]{10}$/.test(params.get("online") || "")) startOnline(params.get("online"));
+  else newGame(parseInt(params.get("seed"), 10), params.get("size") || "medium", seats, parseInt(params.get("timer"), 10), parseInt(params.get("limit"), 10), params.get("shape") || "flat",
+    { fogOff: params.get("fog") === "off", fov: params.get("fov") === "on" });
+  if (params.get("setup") === "1" && !params.get("online")) openSetup(false);   // from the lobby's Single player button: pick seats, size and styles first
+})();
