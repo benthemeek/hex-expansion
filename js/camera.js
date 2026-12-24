@@ -1,7 +1,7 @@
 /*
 MODULE: camera.js
 ROLE: Part (of index.html)
-PURPOSE: Zoom and scroll for the map: mouse wheel zooms in and out around the pointer, dragging with the mouse moves the map, and the +, − and Fit buttons do the same; works by changing the <svg> viewBox, so the map is never redrawn for it. On a Globe map dragging turns the ball instead (setSpin).
+PURPOSE: Zoom and scroll for the map: mouse wheel (or a two-finger pinch on a phone) zooms in and out around the pointer, dragging with the mouse or one finger moves the map, and the +, − and Fit buttons do the same; works by changing the <svg> viewBox, so the map is never redrawn for it. On a Globe map dragging turns the ball instead (setSpin).
 INPUT: Camera.attach(svg, {zoomIn, zoomOut, fit} buttons); Camera.setWorld([x, y, w, h]) for a new map (shows all of it); Camera.wasDrag() tells a click handler the mouse was dragged, not clicked.
 OUTPUT: window.Camera = {attach, setWorld, wasDrag, fit, centerOn(x, y) (move the view there), onChange(f) (f([x, y, w, h]) after every view change), view() -> [x, y, w, h]}.
 DEPENDENCIES: none.
@@ -55,22 +55,44 @@ DEPENDENCIES: none.
   function attach(el, buttons) {
     svg = el;
     svg.addEventListener("wheel", (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY); }, { passive: false });
-    svg.addEventListener("mousedown", (e) => {
-      if (e.button !== 0) return;
-      drag = { x: e.clientX, y: e.clientY, vx: vb[0], vy: vb[1], s: toMap(e.clientX, e.clientY)[2] };
-      dragged = false;
+    // Mouse, pen and fingers all arrive as pointer events. One pointer drags; two fingers pinch to zoom.
+    const fingers = new Map();
+    let pinch = null;
+    const startDrag = (e) => { drag = { x: e.clientX, y: e.clientY, vx: vb[0], vy: vb[1], s: toMap(e.clientX, e.clientY)[2] }; };
+    svg.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size === 2) {                                   // second finger down: switch from dragging to pinching
+        const [a, b] = [...fingers.values()];
+        pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; drag = null; dragged = true;
+        return;
+      }
+      if (fingers.size === 1) { startDrag(e); dragged = false; }
     });
-    window.addEventListener("mousemove", (e) => {
+    window.addEventListener("pointermove", (e) => {
+      if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch && fingers.size >= 2) {
+        const [a, b] = [...fingers.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+        zoom(d / pinch.d, (a.x + b.x) / 2, (a.y + b.y) / 2); pinch.d = d;
+        return;
+      }
       if (!drag) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (!dragged && Math.hypot(dx, dy) < 5) return;       // small wobbles still count as a click
+      if (!dragged && Math.hypot(dx, dy) < (e.pointerType === "mouse" ? 5 : 10)) return;   // small wobbles still count as a click (a tap)
       dragged = true;
       svg.classList.add("dragging");
       if (spinner) { spinner((e.clientX - (drag.lx ?? drag.x)) / drag.s, (e.clientY - (drag.ly ?? drag.y)) / drag.s); drag.lx = e.clientX; drag.ly = e.clientY; return; }   // a globe: dragging turns it
       vb[0] = drag.vx - dx / drag.s; vb[1] = drag.vy - dy / drag.s;
       apply();
     });
-    window.addEventListener("mouseup", () => { drag = null; svg.classList.remove("dragging"); });
+    const lift = (e) => {
+      fingers.delete(e.pointerId);
+      if (pinch && fingers.size < 2) pinch = null;
+      if (fingers.size === 1) { const [f] = [...fingers.values()]; startDrag({ clientX: f.x, clientY: f.y }); }   // one finger left: carry on dragging
+      else { drag = null; svg.classList.remove("dragging"); }
+    };
+    window.addEventListener("pointerup", lift);
+    window.addEventListener("pointercancel", lift);
     if (buttons.zoomIn) buttons.zoomIn.addEventListener("click", () => zoom(1.4));
     if (buttons.zoomOut) buttons.zoomOut.addEventListener("click", () => zoom(1 / 1.4));
     if (buttons.fit) buttons.fit.addEventListener("click", fit);

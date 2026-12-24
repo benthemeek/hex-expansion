@@ -16,6 +16,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   const $ = (id) => document.getElementById(id);
   let g = null, hover = null, busy = false, run = 0, buildMode = null, lastHuman = 0, curtain = false;
   let turnSecs = 0, deadline = 0;
+  let tapped = null;                    // touch screens: the hex tapped once (previewed), acted on if tapped again
   let online = null, pending = false;   // online game: {id, me, names, started, timer}; pending = a move is on its way to the server
   let lastDice = null, fell = [], bannerShown = false;   // bannerShown: the game-over banner has been shown for this game     // the last dice roll shown in the Dice card; attacking armies lost, to animate     // turn timer: seconds per human turn (0 = off), and when the running one ends
 
@@ -385,7 +386,20 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     if (t !== hover) { hover = t; drawOver(); }
   });
   $("board").addEventListener("mouseleave", () => { hover = null; drawOver(); });
-  $("board").addEventListener("click", () => { if (!Camera.wasDrag() && hover) clickHex(hover); });
+  // On a touch screen there is no hovering: the first tap on a hex shows what it would do (cost, dice), a second tap on it does it.
+  let lastPointer = "mouse";
+  $("board").addEventListener("pointerdown", (e) => { lastPointer = e.pointerType; });
+  $("board").addEventListener("click", (e) => {
+    if (Camera.wasDrag()) return;
+    if (lastPointer !== "mouse") {
+      const grp = e.target.closest ? e.target.closest("g.hex") : null;
+      const t = grp ? g.map.tiles.get(grp.getAttribute("data-key")) : null;
+      if (t && t !== tapped) { tapped = t; hover = t; drawOver(); return; }
+      if (t) { hover = t; clickHex(t); }       // stays "tapped", so more taps on the same hex (more dice rolls) act at once
+      return;
+    }
+    if (hover) clickHex(hover);
+  });
   document.querySelectorAll(".bbtn").forEach((btn) => btn.addEventListener("click", () => setBuild(btn.dataset.kind)));
   $("board").addEventListener("contextmenu", (e) => { if (buildMode) { e.preventDefault(); buildMode = null; drawOver(); } });
   document.addEventListener("keydown", (e) => {

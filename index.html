@@ -11,9 +11,9 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Hex Expansion</title>
-  <link rel="stylesheet" href="style.css?v=36">
+  <link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
   <header>
@@ -69,7 +69,7 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
       <section class="card build">
         <h2>Build <span class="small">(then click your land · Esc cancels)</span></h2>
         <div class="buildrow">
-          <button class="bbtn" data-kind="farm" title="+1 resource every turn and room for 4 more armies on the map. Plain land next to your city.">🌾 Farm <b>4</b></button>
+          <button class="bbtn" data-kind="farm" title="+1 resource every turn and room for 1 more army on the map. Plain land next to your city.">🌾 Farm <b>4</b></button>
           <button class="bbtn" data-kind="barracks" title="+1 new army every turn. Next to your city.">⛺ Barracks <b>5</b></button>
           <button class="bbtn" data-kind="harbour" title="Launch ships from it, like a coastal city: grow a sea lane across the water to attack the far shore. On a shore.">⚓ Harbour <b>4</b></button>
           <button class="bbtn" data-kind="tower" title="+1 defence on its hex, like an army standing there (an army on it too: +2). Sees 4 hexes around it (5 on a hill), over forests.">🗼 Watchtower <b>3</b></button>
@@ -113,6 +113,18 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
       </details>
     </aside>
   </main>
+  <!-- Floating bar for phones (dock.js); hidden on wider screens -->
+  <div id="dock" class="dock">
+    <div id="dock-hint" class="dock-hint" hidden></div>
+    <div id="dock-build" class="dock-build" hidden></div>
+    <div class="dock-row">
+      <span class="dock-stat" title="Resources">💰 <b id="dock-bank">0</b></span>
+      <span class="dock-stat" title="Army supply">⚔ <b id="dock-army">0</b></span>
+      <button id="dock-buildbtn" class="dock-btn" type="button">🔨 Build</button>
+      <button id="dock-info" class="dock-btn" type="button" title="Jump to the side panel and back">ℹ Info</button>
+      <button id="dock-end" class="dock-end" type="button">End turn</button>
+    </div>
+  </div>
   <dialog id="setup">
     <form id="setupform">
       <h2>New game</h2>
@@ -161,24 +173,25 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
       <div class="buttons"><button class="primary" type="submit">Start</button><button type="button" id="setupcancel">Cancel</button></div>
     </form>
   </dialog>
-  <script data-cfasync="false" src="js/globe-geo.js?v=36"></script>
-  <script data-cfasync="false" src="js/hexgrid.js?v=36"></script>
-  <script data-cfasync="false" src="js/globemap.js?v=36"></script>
-  <script data-cfasync="false" src="js/fog.js?v=36"></script>
-  <script data-cfasync="false" src="js/buildings.js?v=36"></script>
-  <script data-cfasync="false" src="js/ships.js?v=36"></script>
-  <script data-cfasync="false" src="js/dice.js?v=36"></script>
-  <script data-cfasync="false" src="js/turns.js?v=36"></script>
-  <script data-cfasync="false" src="js/rules.js?v=36"></script>
-  <script data-cfasync="false" src="js/ai-styles.js?v=36"></script>
-  <script data-cfasync="false" src="js/ai.js?v=36"></script>
-  <script data-cfasync="false" src="js/icons.js?v=36"></script>
-  <script data-cfasync="false" src="js/board.js?v=36"></script>
-  <script data-cfasync="false" src="js/globeboard.js?v=36"></script>
-  <script data-cfasync="false" src="js/camera.js?v=36"></script>
-  <script data-cfasync="false" src="js/minimap.js?v=36"></script>
-  <script data-cfasync="false" src="js/net.js?v=36"></script>
-  <script data-cfasync="false" src="js/extras.js?v=36"></script>
-  <script data-cfasync="false" src="js/game.js?v=36"></script>
+  <script data-cfasync="false" src="js/globe-geo.js?v=38"></script>
+  <script data-cfasync="false" src="js/hexgrid.js?v=38"></script>
+  <script data-cfasync="false" src="js/globemap.js?v=38"></script>
+  <script data-cfasync="false" src="js/fog.js?v=38"></script>
+  <script data-cfasync="false" src="js/buildings.js?v=38"></script>
+  <script data-cfasync="false" src="js/ships.js?v=38"></script>
+  <script data-cfasync="false" src="js/dice.js?v=38"></script>
+  <script data-cfasync="false" src="js/turns.js?v=38"></script>
+  <script data-cfasync="false" src="js/rules.js?v=38"></script>
+  <script data-cfasync="false" src="js/ai-styles.js?v=38"></script>
+  <script data-cfasync="false" src="js/ai.js?v=38"></script>
+  <script data-cfasync="false" src="js/icons.js?v=38"></script>
+  <script data-cfasync="false" src="js/board.js?v=38"></script>
+  <script data-cfasync="false" src="js/globeboard.js?v=38"></script>
+  <script data-cfasync="false" src="js/camera.js?v=38"></script>
+  <script data-cfasync="false" src="js/minimap.js?v=38"></script>
+  <script data-cfasync="false" src="js/net.js?v=38"></script>
+  <script data-cfasync="false" src="js/extras.js?v=38"></script>
+  <script data-cfasync="false" src="js/game.js?v=38"></script>
+  <script data-cfasync="false" src="js/dock.js?v=38"></script>
 </body>
 </html>

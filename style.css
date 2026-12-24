@@ -32,7 +32,7 @@ h1 { margin: 0; font-size: 22px; }
 #turn { color: var(--gold); font-weight: 600; }
 main { display: flex; gap: 16px; padding: 0 16px 16px; align-items: flex-start; }
 #boardwrap { flex: 1 1 auto; position: relative; min-width: 0; }
-#board { display: block; width: 100%; height: calc(100vh - 70px); min-width: 0; user-select: none; cursor: grab; }
+#board { display: block; width: 100%; height: calc(100vh - 70px); min-width: 0; user-select: none; cursor: grab; touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #board.dragging { cursor: grabbing; }
 #over { pointer-events: none; }
 #zoom { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; }
@@ -312,3 +312,34 @@ body.online #newgame, body.online #replay, body.online #watch { display: none; }
   background: var(--gold); color: #222; border: none; cursor: pointer; }
 .outbar .ob-end:hover { filter: brightness(1.1); }
 .inspired { margin: 4px 0 8px; font-style: italic; opacity: .85; }
+
+/* Floating bar for phones (dock.js): bottom of the screen, clear of the iPhone home bar */
+.dock { display: none; }
+@media (max-width: 900px) {
+  .dock { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgba(15, 18, 26, .94);
+    border-top: 1px solid #333a52; box-shadow: 0 -4px 14px rgba(0,0,0,.45); }
+  .dock-row { display: flex; align-items: center; gap: 6px; }
+  .dock-stat { font-size: 15px; color: #e8edf3; white-space: nowrap; }
+  .dock-stat b { font-size: 18px; font-weight: 900; margin-left: 2px; }
+  .dock-stat.zero b { color: #ff6b5b; }
+  .dock-btn { padding: 10px 10px; font-size: 14px; border-radius: 8px; white-space: nowrap; }
+  .dock-btn.on { background: #ff6b5b; color: #fff; border-color: #ff6b5b; }
+  .dock-end { margin-left: auto; padding: 11px 16px; font-size: 16px; font-weight: 800; border-radius: 8px;
+    background: var(--gold); color: #222; border: none; white-space: nowrap; }
+  .dock-end:disabled { opacity: .45; }
+  .dock-end.pulse { animation: pulse 1s ease-in-out infinite; }
+  .dock-hint { font-size: 12px; color: #c9ced8; padding: 0 2px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dock-build { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 2px 0 8px; }
+  .dock-build[hidden] { display: none; }
+  .dock-bbtn { padding: 11px 10px; font-size: 15px; text-align: left; border-radius: 8px; }
+  .dock-bbtn b { float: right; color: var(--gold); }
+  .dock-bbtn.on { background: var(--gold); color: #222; }
+  .dock-bbtn[data-kind="bomb"] { grid-column: 1 / -1; }
+  /* The bar has End turn, so the top keeps only the Menu; the map fills the screen above the bar. */
+  .topbar #endturn { display: none; }
+  header { padding-right: 110px; }
+  #board { height: calc(100dvh - 150px); }
+  body { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+  html, body { overflow-x: hidden; }
+}
