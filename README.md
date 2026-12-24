@@ -1,6 +1,6 @@
 # Hex Expansion
 
-**[▶ Play now in your browser](https://benthemeek.github.io/hex-expansion/)**, no download or sign-in.
+**[▶ Play now in your browser](https://play.benthemeek.uk/)**, no download or sign-in.
 
 Command your forces, expand your borders and achieve total dominance in a turn-based strategy game on a hex map.
 
