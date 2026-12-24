@@ -107,7 +107,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
     const base = el("g", { id: "base" }, svg);
     el("g", { id: "over" }, svg);
     spots = new Map();
-    corners(base, g);
+    // (the corner scoreboards are floating boxes now: seaticons.js)
     const starving = o.starving || new Map();
     // Back rows first, so nearer (lower) hexes overlap the ones behind them.
     const order = g.map.list.slice().sort((a, b) => a.r - b.r || a.q - b.q);
@@ -231,7 +231,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
     }
   }
 
-  // A row of n tiny dice (rounded squares with a pip) in a side's colour: how many dice that side rolls.
+  // A row of n tiny dice (rounded squares showing six pips, so they read as dice) in a side's colour: how many dice that side rolls.
   // More than 10 are shown as 10 dice and "+N".
   function miniDice(parent, x, y, n, side, s) {
     if (!(n > 0)) return;
@@ -239,7 +239,8 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
     for (let i = 0; i < shown; i++) {
       const dx = x + i * (s + 2);
       el("rect", { x: dx, y, width: s, height: s, rx: s * 0.22, class: "mdie mdie-" + side }, parent);
-      el("circle", { cx: dx + s / 2, cy: y + s / 2, r: s * 0.14, class: "mdie-pip" }, parent);
+      for (const [px, py] of [[0.28, 0.24], [0.28, 0.5], [0.28, 0.76], [0.72, 0.24], [0.72, 0.5], [0.72, 0.76]])
+        el("circle", { cx: dx + s * px, cy: y + s * py, r: s * 0.09, class: "mdie-pip" }, parent);
     }
     if (n > shown) el("text", { x: x + shown * (s + 2) + 1, y: y + s - 0.5, class: "mdie-more" }, parent).textContent = "+" + (n - shown);
   }

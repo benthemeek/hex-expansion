@@ -15,10 +15,15 @@ DEPENDENCIES: rules.js (window.Rules), net.js (window.Net, online games only), l
 
   // The last roll: each side's dice, highest first, with the compared top pair(s) ringed; each pair's winner;
   // armies lost on each side; and how many rolls a Roll all took.
+  // A die face as pips: n = 1-6 (the preview's blank dice show a six).
+  const PIPS = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[26, 26], [50, 50], [74, 74]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+    5: [[26, 26], [74, 26], [50, 50], [26, 74], [74, 74]], 6: [[28, 24], [28, 50], [28, 76], [72, 24], [72, 50], [72, 76]] };
+  const face = (n) => `<svg viewBox="0 0 100 100" aria-hidden="true">${(PIPS[n] || PIPS[6]).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${n === 1 ? 13 : 10}"/>`).join("")}</svg>`;
+
   function diceCard(r) {
     if (!r) return "No rolls yet.";
     const N = R.NAMES;
-    const faces = (list, cls) => list.map((n, i) => `<span class="die ${cls}${i < r.pairs.length ? " top" : ""}">${n}</span>`).join("");
+    const faces = (list, cls) => list.map((n, i) => `<span class="die ${cls}${i < r.pairs.length ? " top" : ""}" title="${n}">${face(n)}</span>`).join("");
     const defName = nameOf(r.vs), what = r.city ? "city" : "hex";
     const lostA = r.fell.filter((x) => x.p === r.by).length, lostD = r.fell.length - lostA;
     const pairs = r.pairs.map((w, i) => `<span class="${w ? "won" : "lost"}">${r.a[i]} vs ${r.d[i]} ${w ? "✔" : "✖"}</span>`).join(" · ");
@@ -35,7 +40,8 @@ DEPENDENCIES: rules.js (window.Rules), net.js (window.Net, online games only), l
   function preview(g, o, t) {
     if (!o || !t || !o.info || (o.kind !== "attack" && o.kind !== "siege")) return "";
     const mine = o.info.attack, theirs = t.city ? R.cityNeed(g, t, o.info.bySea) : o.info.defence;
-    const blank = (n, cls) => (n > 12 ? `<span class="die mini ${cls}"></span>`.repeat(12) + ` +${n - 12}` : `<span class="die mini ${cls}"></span>`.repeat(n)) || "<i>none</i>";
+    const one = (cls) => `<span class="die mini ${cls}">${face(6)}</span>`;
+    const blank = (n, cls) => (n > 12 ? one(cls).repeat(12) + ` +${n - 12}` : one(cls).repeat(n)) || "<i>none</i>";
     const c = R.winChance(mine, theirs), pct = Math.round(c * 100);
     return `<div class="dicehead">Next roll ${t.city ? "(city)" : ""}</div>`
       + `<div class="dicerow"><span class="dicewho">${R.NAMES[g.current]}</span>${blank(mine, "p" + g.current)} <b>${mine}</b></div>`

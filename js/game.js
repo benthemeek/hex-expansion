@@ -16,7 +16,9 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   const $ = (id) => document.getElementById(id);
   let g = null, hover = null, busy = false, run = 0, buildMode = null, lastHuman = 0, curtain = false;
   let turnSecs = 0, deadline = 0;
-  let tapped = null;                    // touch screens: the hex tapped once (previewed), acted on if tapped again
+  const menuUI = new URLSearchParams(location.search).get("menu") !== "0";   // the hex menu (hexmenu.js) instead of the Build card; ?menu=0 = the old Build card layout
+  if (menuUI) document.body.classList.add("menu-ui");
+  let tapped = null;                    // the hex clicked or tapped once (selected and previewed), acted on if clicked again
   let online = null, pending = false;   // online game: {id, me, names, started, timer}; pending = a move is on its way to the server
   let lastDice = null, fell = [], bannerShown = false;   // bannerShown: the game-over banner has been shown for this game     // the last dice roll shown in the Dice card; attacking armies lost, to animate     // turn timer: seconds per human turn (0 = off), and when the running one ends
 
@@ -54,6 +56,20 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     const o = hover && canAct() ? R.option(g, g.current, hover, buildMode) : null;
     Board.overlay($("board"), g, { hover, option: o, bank: o ? g.players[g.current].bank : undefined, supply: o ? g.players[g.current].supply : undefined });
     drawPanel(o);
+    if (menuUI) {
+      const t = tapped && canAct() ? g.map.tiles.get(tapped.key) : null;
+      if (!window.HexMenu) { /* still loading */ } else if (t) window.HexMenu.show(g, g.current, t, menuAct); else window.HexMenu.hide();
+    }
+  }
+  // A choice in the hex menu: null = the main action, a building kind or "bomb", or "close".
+  function menuAct(mode) {
+    if (mode === "close") { tapped = null; hover = null; drawOver(); return; }
+    if (mode === "end") { endTurn(); return; }
+    const t = tapped && g.map.tiles.get(tapped.key);
+    if (!t) return;
+    buildMode = mode; hover = t;
+    clickHex(t);
+    buildMode = null; drawOver();
   }
 
   function drawPanel(o) {
@@ -62,6 +78,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     // Big turn counter at the top: "TURN 12 / 75", framed in the colour of the side to move; red in the last 5 turns.
     const tc = $("turncount");
     $("tcnum").textContent = g.turn; gameClock();
+    if (window.SeatIcons) window.SeatIcons.render(g, { stats: statsOf, who: (p) => (online && online.names[p] ? esc(online.names[p]) : isHuman(p) ? "human" : window.AIStyles.label(g, p)) });
     $("tcof").textContent = g.turnLimit ? `/ ${g.turnLimit}` : "";
     tc.className = "turncount" + (g.winner ? "" : ` p${g.current}`) + (g.turnLimit && g.turnLimit - g.turn < 5 ? " late" : "");
     tc.style.setProperty("--done", g.turnLimit ? `${Math.min(100, 100 * g.turn / g.turnLimit).toFixed(1)}%` : "0%");
@@ -102,14 +119,14 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     }).join("");
     $("barlabel").textContent = "Land: " + owners.map((p) => `${p === R.WILD ? "wild" : p === 0 ? "open" : N[p]} ${landOf(p)}`).join(" · ");
     $("hint").textContent = o ? o.text : buildMode === "bomb" ? `Bombard (${R.SETTINGS.bombCost}): click an enemy hex you can see. Esc cancels.` : buildMode ? `Building a ${window.Buildings.TYPES[buildMode].name.toLowerCase()}: point at your land.`
-      : mine ? "Point at a hex to see what a click would do. Wheel = zoom, drag = " + (g.map.globe ? "turn the globe; the mini map turns it to any spot." : "move the map.") : "";
+      : mine ? "Click a hex to see what it would do, click it again to do it. Wheel = zoom, drag = " + (g.map.globe ? "turn the globe; the mini map turns it to any spot." : "move the map.") : "";
     $("endturn").disabled = !mine;
     $("endturn").classList.toggle("pulse", mine && g.players[g.current].bank === 0);
     // Out-of-stock bar a quarter of the way down the screen: shows resources and army supply
     // for the side whose turn it is, whenever either of them has reached 0.
     const cur = g.players[g.current], ob = $("outbar");
     if (!ob.dataset.wired) { ob.dataset.wired = "1"; $("ob-end").addEventListener("click", () => $("endturn").click()); }
-    ob.hidden = !(mine && !g.winner && (cur.bank === 0 || cur.supply === 0));
+    ob.hidden = menuUI || !(mine && !g.winner && (cur.bank === 0 || cur.supply === 0));   // the hex menu layout shows End turn in the menu instead
     if (!ob.hidden) {
       for (const [id, n] of [["ob-bank", cur.bank], ["ob-army", cur.supply]]) {
         const el = $(id); el.querySelector("b").textContent = n; el.classList.toggle("zero", n === 0);
@@ -223,6 +240,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
 
   function endTurn() {
     if (!canAct()) return;
+    tapped = null; hover = null;               // a new turn starts with nothing selected
     if (online) {
       pending = true; buildMode = null; deadline = 0; drawOver();
       Net.post(`/api/games/${online.id}/end`).then((r) => { pending = false; if (r.error) $("hint").textContent = r.error; drawOver(); });
@@ -300,11 +318,11 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     const sp = window.AIStyles.split(seats);       // setup values -> human / computer / off seats + computer styles
     g = R.newGame(seed, { size, shape, fogOff: !!vis.fogOff, fov: !!vis.fov, seats: sp.seats, turnLimit: limit === undefined || isNaN(limit) ? Z.turns : limit });
     g.styles = sp.styles;
-    hover = null; busy = false; buildMode = null; curtain = false; lastHuman = 0; lastDice = null; fell = [];
+    hover = null; tapped = null; busy = false; buildMode = null; curtain = false; lastHuman = 0; lastDice = null; fell = [];
     bannerShown = false; $("winbanner").hidden = true;
     $("cover").hidden = true;
     const code = [1, 2, 3, 4].map((p) => LETTER[seatValue(p)] || "-").join("");
-    history.replaceState(null, "", `?seed=${seed}&size=${g.size}&seats=${code}&limit=${g.turnLimit}` + (g.shape === "globe" ? "&shape=globe" : "") + (g.fogOff ? "&fog=off" : "") + (g.fov ? "&fov=on" : "") + (turnSecs ? `&timer=${turnSecs}` : ""));
+    history.replaceState(null, "", `?seed=${seed}&size=${g.size}&seats=${code}&limit=${g.turnLimit}` + (g.shape === "globe" ? "&shape=globe" : "") + (g.fogOff ? "&fog=off" : "") + (g.fov ? "&fov=on" : "") + (turnSecs ? `&timer=${turnSecs}` : "") + (menuUI ? "" : "&menu=0"));
     Camera.setWorld(Board.worldBox(g)); globeSpin();
     next();
   }
@@ -387,35 +405,26 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   $("coverok").addEventListener("click", closeTurnPopup);
   Camera.attach($("board"), { zoomIn: $("zoomin"), zoomOut: $("zoomout"), fit: $("zoomfit") });
   Minimap.attach($("minimap"));
+  Camera.onChange(() => { if (window.HexMenu) window.HexMenu.place(); });
   Camera.onChange(Minimap.frame);
   if (window.GlobeBoard) window.GlobeBoard.onTurn(() => drawOver());      // the globe turned: move the rings and dice with it
   // One set of listeners on the whole board; the hex under the pointer is found from its data-key.
-  $("board").addEventListener("mousemove", (e) => {
-    const grp = e.target.closest ? e.target.closest("g.hex") : null;
-    const t = grp ? g.map.tiles.get(grp.getAttribute("data-key")) : null;
-    if (t !== hover) { hover = t; drawOver(); }
-  });
-  $("board").addEventListener("mouseleave", () => { hover = null; drawOver(); });
-  // On a touch screen there is no hovering: the first tap on a hex shows what it would do (cost, dice), a second tap on it does it.
-  let lastPointer = "mouse";
-  $("board").addEventListener("pointerdown", (e) => { lastPointer = e.pointerType; });
+  // Mouse and touch work the same way (nothing happens on hover): the first click or tap on a hex selects it and shows
+  // what it would do (cost, dice, odds); a second click on the same hex does it. Clicking another hex selects that one.
   $("board").addEventListener("click", (e) => {
     if (Camera.wasDrag()) return;
-    if (lastPointer !== "mouse") {
-      const grp = e.target.closest ? e.target.closest("g.hex") : null;
-      const t = grp ? g.map.tiles.get(grp.getAttribute("data-key")) : null;
-      if (t && t !== tapped) { tapped = t; hover = t; drawOver(); return; }
-      if (t) { hover = t; clickHex(t); }       // stays "tapped", so more taps on the same hex (more dice rolls) act at once
-      return;
-    }
-    if (hover) clickHex(hover);
+    const grp = e.target.closest ? e.target.closest("g.hex") : null;
+    const t = grp ? g.map.tiles.get(grp.getAttribute("data-key")) : null;
+    if (!t) { tapped = null; hover = null; drawOver(); return; }   // clicked off the map: clear the selection
+    if (!tapped || t.key !== tapped.key) { tapped = t; hover = t; drawOver(); return; }   // compared by position: online games rebuild the map after every move
+    hover = t; clickHex(t);                    // stays selected, so more clicks on the same hex (more dice rolls) act at once
   });
   document.querySelectorAll(".bbtn").forEach((btn) => btn.addEventListener("click", () => setBuild(btn.dataset.kind)));
   $("board").addEventListener("contextmenu", (e) => { if (buildMode) { e.preventDefault(); buildMode = null; drawOver(); } });
   document.addEventListener("keydown", (e) => {
     if ($("setup").open) return;
     if (!$("cover").hidden) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); closeTurnPopup(); } return; }   // Enter means OK here, never End turn
-    if (e.key === "Escape" && buildMode) { buildMode = null; drawOver(); }
+    if (e.key === "Escape") { buildMode = null; tapped = null; hover = null; drawOver(); }   // Esc: cancel building and clear the selection
     if (e.key === "e" || e.key === "E" || e.key === "Enter") endTurn();
     if ((e.key === "n" || e.key === "N") && !online) openSetup(false);
   });
@@ -423,7 +432,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   const code = (params.get("seats") || "hc--").padEnd(4, "-");
   const seats = {};
   [1, 2, 3, 4].forEach((p, i) => { seats[p] = FROM[code[i]] || "off"; });
-  const fresh = !location.search;                  // a plain visit (no map in the address): small map, Red = Expert, New game screen first
+  const fresh = ![...params.keys()].some((k) => k !== "menu");   // ?menu=1 alone still counts as a plain visit                  // a plain visit (no map in the address): small map, Red = Expert, New game screen first
   if (fresh) seats[2] = "expert";
   if (params.get("watch") === "1") { seats[1] = "balanced"; seats[2] = "balanced"; }
   if (/^[a-f0-9]{10}$/.test(params.get("online") || "")) startOnline(params.get("online"));

@@ -1,7 +1,7 @@
 /*
 MODULE: buildings.js
 ROLE: Library (used by rules.js, ai.js, board.js and game.js on index.html)
-PURPOSE: The four buildings players can buy during the game (farm, barracks, harbour, watchtower): their costs, where each may be built, and helpers that count what a player's working buildings give. A harbour works at once (built or captured); other buildings work from their owner's next turn; each changes hands with its hex.
+PURPOSE: The four buildings players can buy during the game (farm, barracks, harbour, tower): their costs, where each may be built, and helpers that count what a player's working buildings give. A harbour works at once (built or captured); other buildings work from their owner's next turn; each changes hands with its hex.
 INPUT: Buildings.check(game, player, tile, kind); Buildings.working(tile, player); Buildings.count(game, player, kind).
 OUTPUT: window.Buildings = {TYPES, KINDS, check, working, count}. TYPES[kind] = {name, cost, about}.
 DEPENDENCIES: hexgrid.js (window.Hex), loaded first. Tiles carry building (kind or null) and ready (true once working).
@@ -11,10 +11,10 @@ DEPENDENCIES: hexgrid.js (window.Hex), loaded first. Tiles carry building (kind 
   "use strict";
   const H = window.Hex;
   const TYPES = {
-    farm: { name: "Farm", cost: 4, about: "+1 resource every turn and room for 4 more armies on the map. Build on plain land next to one of your cities." },
+    farm: { name: "Farm", cost: 4, about: "+1 resource every turn and room for 1 more army on the map. Build on plain land next to one of your cities." },
     barracks: { name: "Barracks", cost: 5, about: "+1 new army every turn. Build next to one of your cities." },
     harbour: { name: "Harbour", cost: 4, about: "Launch ships from it (like a coastal city): a chain of ships (a sea lane) joined to it lets you attack the shores it reaches. Also sees its water. Build on a shore." },
-    tower: { name: "Watchtower", cost: 3, about: "+1 defence on its hex, like an army standing there (an army can stand on it too: +2). Sees 4 hexes around it (5 on a hill), over forests too." },
+    tower: { name: "Tower", cost: 3, about: "+1 defence on its hex, like an army standing there (an army can stand on it too: +2). Sees 4 hexes around it (5 on a hill), over forests too." },
   };
   const KINDS = Object.keys(TYPES);
 

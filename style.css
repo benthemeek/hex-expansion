@@ -370,3 +370,143 @@ body.online #newgame, body.online #replay, body.online #watch { display: none; }
 @media (max-width: 600px) { .ec-grid { grid-template-columns: 1fr; } .wb-box { padding: 20px 12px; } }
 .wb-box:has(.ec-grid) { padding-top: 22px; }
 .wb-box:has(.ec-grid) .wb-title { font-size: clamp(40px, 7vw, 84px); line-height: 1.05; }
+
+/* Hex menu (hexmenu.js, test layout ?menu=1): pops up beside the selected hex */
+.hexmenu { position: absolute; z-index: 20; width: 230px; padding: 10px 10px 8px; border-radius: 12px; background: rgba(22, 26, 38, .97);
+  border: 2px solid var(--gold); box-shadow: 0 6px 22px rgba(0,0,0,.6); font-size: 13px; color: #e8edf3; }
+.hexmenu[hidden] { display: none; }
+.hm-close { position: absolute; top: 4px; right: 4px; padding: 2px 7px; font-size: 13px; background: transparent; border: none; color: #aab1bd; cursor: pointer; }
+.hm-text { margin: 0 18px 8px 0; color: #c9ced8; line-height: 1.35; }
+.hm-main { display: block; width: 100%; padding: 10px; margin-bottom: 6px; font-size: 15px; font-weight: 800; border-radius: 8px; background: var(--gold); color: #222; border: none; cursor: pointer; }
+.hm-label { margin: 6px 0 4px; font-size: 12px; font-weight: 700; color: #aab1bd; text-transform: uppercase; letter-spacing: .04em; }
+.hm-builds { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.hm-build, .hm-bomb { padding: 8px 8px; font-size: 13px; text-align: left; border-radius: 7px; cursor: pointer; }
+.hm-build b, .hm-bomb b { float: right; color: var(--gold); }
+.hm-bomb { display: block; width: 100%; margin-top: 6px; border-color: #ff6b5b; }
+.hexmenu .no { opacity: .45; }
+/* In the menu layout the Build card and the phone bar's Build button are not needed. */
+.menu-ui .card.build, .menu-ui #dock-buildbtn { display: none; }
+@media (max-width: 900px) { .hexmenu { width: 210px; font-size: 12px; } }
+.hexmenu-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 19; overflow: visible; }
+.hexmenu-line[hidden] { display: none; }
+.hexmenu-line line { stroke: var(--gold); stroke-width: 1.5; stroke-linecap: round; }
+.hexmenu-line circle { fill: var(--gold); }
+
+/* Compact hex menu: one line per button, builds and bombard on one row, eye + close at the top right */
+.hexmenu { width: max-content; max-width: min(520px, 94vw); padding: 6px 8px 8px; }
+.hm-top { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 6px; }
+.hm-top .hm-text { flex: 1; margin: 2px 0 0; max-width: 300px; }
+.hm-icons { margin-left: auto; display: flex; gap: 2px; white-space: nowrap; }
+.hm-eye, .hexmenu .hm-close { position: static; padding: 1px 6px; font-size: 13px; line-height: 1.2; background: transparent; border: none; color: #aab1bd; cursor: pointer; border-radius: 5px; }
+.hm-eye:hover, .hexmenu .hm-close:hover { background: #2c3146; }
+.hm-eye.off { opacity: .45; text-decoration: line-through; }
+.hexmenu .hm-main { width: 100%; padding: 6px 10px; font-size: 14px; white-space: nowrap; margin-bottom: 0; }
+.hm-row { display: flex; gap: 5px; margin-top: 6px; }
+.hexmenu .hm-build { padding: 5px 8px; font-size: 13px; white-space: nowrap; flex: 0 0 auto; }
+.hexmenu .hm-build b { float: none; margin-left: 4px; color: var(--gold); }
+.hexmenu .hm-bomb { display: inline-block; width: auto; margin-top: 0; }
+@media (max-width: 900px) { .hm-row { flex-wrap: wrap; } .hexmenu { font-size: 12px; } }
+.hm-top.hm-compact { align-items: center; margin-bottom: 0; }
+.hm-top.hm-compact .hm-main { width: auto; flex: 1; }
+
+/* Hex menu: buttons in one vertical column (one line each, price on the right) */
+.hm-row { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+.hexmenu .hm-build { width: 100%; display: flex; align-items: center; text-align: left; }
+.hexmenu .hm-build b { margin-left: auto; padding-left: 14px; }
+@media (max-width: 900px) { .hm-row { flex-wrap: nowrap; } }
+
+/* Hex menu: half as wide (about 160px); the main button's text may wrap onto two lines */
+.hexmenu { width: 160px; max-width: 160px; }
+.hexmenu .hm-main { white-space: normal; line-height: 1.2; }
+.hm-top .hm-text { max-width: none; }
+.hexmenu .hm-build { padding: 5px 7px; }
+.hexmenu .hm-build b { padding-left: 8px; }
+@media (max-width: 900px) { .hexmenu { width: 150px; max-width: 150px; } }
+.hm-top.hm-compact { align-items: stretch; gap: 4px; }
+.hm-top.hm-compact .hm-icons { flex-direction: column; justify-content: space-between; gap: 2px; }
+.hm-top.hm-compact .hm-icons button { padding: 1px 4px; }
+.hexmenu .hm-main { font-size: 13px; padding: 6px 6px; }
+
+/* Hex menu: "Click again to …" is the first, bold line of the help text (no separate main button) */
+.hm-lead { display: block; margin-bottom: 3px; color: var(--gold); font-size: 13px; }
+.hm-lead.no { color: #ff6b5b; }
+.hm-top.hm-compact { justify-content: flex-end; margin-bottom: 0; }
+.hm-top.hm-compact .hm-icons { flex-direction: row; }
+.hm-top:not(.hm-compact) { display: block; }
+.hm-top:not(.hm-compact) .hm-icons { float: right; margin: -2px -4px 0 4px; }
+
+/* Hex menu: centred text on the lead line and on every button */
+.hm-lead { text-align: center; }
+.hexmenu .hm-build { justify-content: center; text-align: center; }
+.hexmenu .hm-build b { margin-left: 6px; padding-left: 0; }
+
+/* Hex menu: army supply and resources on the top row (always shown), End turn when either is 0 */
+.hm-top.hm-compact { justify-content: space-between; align-items: center; }
+.hm-stats { display: inline-flex; gap: 8px; font-size: 13px; font-weight: 800; white-space: nowrap; color: #e8edf3; }
+.hm-top:not(.hm-compact) .hm-stats { float: right; margin: -1px 2px 0 6px; }
+.hm-stat.zero { color: #ff6b5b; }
+.hexmenu .hm-end { background: var(--gold); color: #222; border: none; font-weight: 800; }
+.hm-bar { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+.hm-top:not(.hm-compact) .hm-bar { margin: -2px -4px 4px 0; }
+.hm-top:not(.hm-compact) .hm-stats, .hm-top:not(.hm-compact) .hm-icons { float: none; margin: 0; }
+.hm-top.hm-compact .hm-bar { width: 100%; }
+.hm-top.hm-compact .hm-icons { flex-direction: row; }
+
+/* Hex menu: a little person in the player's colour at the left of the top row */
+.hm-who { width: 15px; height: 17px; flex: 0 0 auto; margin-right: auto; stroke: #0d0f15; stroke-width: 1; }
+.hm-who.p1 { fill: var(--p1); } .hm-who.p2 { fill: var(--p2); } .hm-who.p3 { fill: var(--p3); } .hm-who.p4 { fill: var(--p4); }
+.hm-top:not(.hm-compact) .hm-bar { width: 100%; }
+
+/* Side icons beside the turn counter and clock (seaticons.js), and the details card they open */
+.seaticons { display: inline-flex; gap: 4px; margin-left: 12px; padding-left: 10px; border-left: 1px solid #3c4260; vertical-align: middle; }
+.seaticon { padding: 2px 3px; border: 2px solid transparent; border-radius: 7px; background: transparent; cursor: pointer; line-height: 0; }
+.seaticon:hover { background: #2c3146; }
+.seaticon.now { border-color: #e8edf3; }
+.seaticon.open { background: #2c3146; }
+.seaticon.out { opacity: .3; }
+.si-person, .sc-person { width: 15px; height: 17px; stroke: #0d0f15; stroke-width: 1; }
+.si-person.p1, .sc-person.p1 { fill: var(--p1); } .si-person.p2, .sc-person.p2 { fill: var(--p2); }
+.si-person.p3, .sc-person.p3 { fill: var(--p3); } .si-person.p4, .sc-person.p4 { fill: var(--p4); }
+.seatcard { position: fixed; z-index: 50; min-width: 190px; padding: 10px 14px 12px; border-radius: 12px; background: rgba(22, 26, 38, .98);
+  border: 2px solid var(--muted); box-shadow: 0 6px 22px rgba(0,0,0,.6); color: #e8edf3; font-size: 13px; text-align: left; }
+.seatcard[hidden] { display: none; }
+.seatcard.p1 { border-color: var(--p1); } .seatcard.p2 { border-color: var(--p2); } .seatcard.p3 { border-color: var(--p3); } .seatcard.p4 { border-color: var(--p4); }
+.sc-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 15px; }
+.sc-who { color: #aab1bd; font-size: 12px; }
+.sc-row { margin-top: 4px; color: #c9ced8; }
+.sc-row b { font-size: 24px; font-weight: 900; margin-right: 4px; }
+.seatcard.p1 .sc-row b { color: var(--p1); } .seatcard.p2 .sc-row b { color: var(--p2); } .seatcard.p3 .sc-row b { color: var(--p3); } .seatcard.p4 .sc-row b { color: var(--p4); }
+.sc-sub { font-size: 11px; color: #8d95a8; margin-top: -2px; }
+.sc-out { color: #8d95a8; }
+@media (max-width: 520px) {
+  .turncount { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; row-gap: 4px; max-width: calc(100vw - 130px); }
+  .seaticons { margin-left: 8px; padding-left: 6px; }
+}
+
+/* Floating corner scoreboards (seaticons.js): one per side, shown from its icon by the turn counter */
+.cornerboxes { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+.cornerbox { position: absolute; pointer-events: auto; min-width: 180px; padding: 8px 12px 10px; border-radius: 12px; background: rgba(22, 26, 38, .94);
+  border: 2px solid var(--muted); box-shadow: 0 6px 18px rgba(0,0,0,.5); color: #e8edf3; font-size: 13px; text-align: left; }
+.cornerbox.p1 { border-color: var(--p1); } .cornerbox.p2 { border-color: var(--p2); } .cornerbox.p3 { border-color: var(--p3); } .cornerbox.p4 { border-color: var(--p4); }
+.cornerbox.out { opacity: .6; }
+.cb-tl { top: 44px; left: 8px; } .cb-tr { top: 44px; right: 8px; } .cb-bl { bottom: 8px; left: 8px; } .cb-br { bottom: 8px; right: 8px; }
+.cb-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 15px; }
+.cb-hide { margin-left: auto; padding: 1px 6px; font-size: 13px; background: transparent; border: none; color: #aab1bd; cursor: pointer; border-radius: 5px; }
+.cb-hide:hover { background: #2c3146; }
+.cornerbox.p1 .sc-row b { color: var(--p1); } .cornerbox.p2 .sc-row b { color: var(--p2); } .cornerbox.p3 .sc-row b { color: var(--p3); } .cornerbox.p4 .sc-row b { color: var(--p4); }
+.cornerbox .sc-row b { font-size: 22px; }
+@media (max-width: 900px) { .cornerbox { min-width: 0; padding: 6px 8px 8px; font-size: 12px; } .cornerbox .sc-row b { font-size: 18px; } .cb-bl, .cb-br { bottom: 8px; } }
+@media (max-width: 900px) {
+  /* Phones: the shown scoreboards sit two per row at the top of the map (no room in four corners) */
+  .cornerboxes { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; padding: 40px 6px 0; }
+  .cornerbox { position: static; width: calc(50% - 3px); box-sizing: border-box; }
+  .cornerbox .sc-sub, .cornerbox .sc-who { display: none; }
+  .cornerbox .sc-row { margin-top: 1px; }
+  .cornerbox.cb-tl { order: 1; } .cornerbox.cb-tr { order: 2; } .cornerbox.cb-bl { order: 3; } .cornerbox.cb-br { order: 4; }
+}
+
+/* Dice drawn as pip faces (extras.js) */
+.die svg { width: 82%; height: 82%; display: block; }
+.die svg circle { fill: currentColor; }
+.die.mini { width: 14px; height: 14px; margin-right: -2px; }
+.die.mini svg { width: 90%; height: 90%; }

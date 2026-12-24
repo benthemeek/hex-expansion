@@ -58,7 +58,7 @@ DEPENDENCIES: index.html (#dock markup), style.css (.dock styles, shown only on 
         const b = real.find((x) => x.dataset.kind === c.dataset.kind);
         c.disabled = b.disabled; c.classList.toggle("on", b.classList.contains("on"));
       }
-      hint.textContent = $("hint").textContent.replace(/^Point at a hex to see what a click would do\. Wheel = zoom, drag = .*$/,
+      hint.textContent = $("hint").textContent.replace(/^Click a hex to see what it would do, click it again to do it\. Wheel = zoom, drag = .*$/,
         "Tap a hex to see what it would do, tap it again to do it. Pinch to zoom, drag to move.");
       hint.hidden = !hint.textContent;
     }

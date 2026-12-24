@@ -1,0 +1,117 @@
+/*
+MODULE: hexmenu.js
+ROLE: Part (of the game page)
+PURPOSE: The hex menu (the normal layout; ?menu=0 brings back the old Build card instead): after the first click or tap on a hex, a small menu
+         pops up beside it (5 o'clock, two hexes away, with a thin leader line). Its help text starts with what a
+         second click on the hex does ("Click again to attack", "…to place an army", pick up, siege, place a ship),
+         then the details; the eye button at the top right hides the help (remembered on this device). Below it,
+         one button per line for every building allowed on that hex and Bombard when that hex can be bombarded.
+         Replaces the side panel's Build card and the phone bar's Build button.
+INPUT: HexMenu.show(game, seat, tile, act) — act(mode) does the action on that tile (mode null = main action,
+       "farm"/"barracks"/"harbour"/"tower"/"bomb" = build or bombard); HexMenu.hide(); HexMenu.place() after the
+       map moves. Uses Rules.option for every choice, so it offers exactly what a click would do.
+OUTPUT: window.HexMenu = {show, hide, place}; the #hexmenu box inside #boardwrap (index.html), and a thin leader line (#hexmenu-line) from the menu's edge to the selected hex's outline.
+DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (window.Buildings.TYPES), style.css (.hexmenu styles).
+*/
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const ICON = { farm: "🌾", barracks: "⛺", harbour: "⚓", tower: "🗼" };
+  let key = null;
+  let helpOn = true;                       // the help text at the top of the menu (the eye button hides it)
+  try { helpOn = localStorage.getItem("hexmenuHelp") !== "off"; } catch (_) { /* no storage: keep it on */ }
+
+  // What a second click on the hex does: "Click again to place an army", "…to pick up the ship", "…to attack"…
+  function mainLabel(o, t) {
+    const unit = t.land ? "army" : "ship";
+    if (o.kind === "attack") return t.city ? "⚔ Click again to attack the city" : t.land ? "⚔ Click again to attack" : "⚔ Click again to sink the ship";
+    if (o.kind === "siege") return "🏰 Click again to besiege the city";
+    if (o.kind === "place") return `➕ Click again to place ${unit === "army" ? "an army" : "a ship"}`;
+    if (o.kind === "pickup") return `✋ Click again to pick up the ${unit}`;
+    return "Click again to do it";
+  }
+
+  function show(g, p, t, act) {
+    const box = $("hexmenu");
+    if (!box) return;
+    key = t.key;
+    const R = window.Rules, B = window.Buildings;
+    const main = R.option(g, p, t, null);
+    // Top row: the help text (can be hidden with the eye, remembered on this device), then the eye and ✕ at the top right.
+    // The help text (hidden with the eye) starts with what a second click on the hex does, in bold, then the details.
+    // There is no separate main button: you click the hex again.
+    // Always on the top row, left of the eye: your army supply and resources (red at 0).
+    const pl = g.players[p], zero = (n) => (n === 0 ? " zero" : "");
+    // A little person in your colour at the far left, then resources and army supply.
+    const who = `<svg class="hm-who p${p}" viewBox="0 0 16 18" aria-label="${(window.Rules.NAMES || {})[p] || "You"}"><title>${(window.Rules.NAMES || {})[p] || "You"}</title>`
+      + `<circle cx="8" cy="5" r="4"/><path d="M1 18c0-5 3-8 7-8s7 3 7 8z"/></svg>`;
+    const stats = `${who}<span class="hm-stats"><span class="hm-stat${zero(pl.bank)}" title="Resources">${pl.bank} 💰</span>`
+      + `<span class="hm-stat${zero(pl.supply)}" title="Army supply">${pl.supply} ⚔</span></span>`;
+    const icons = `<span class="hm-bar">` + stats + `<span class="hm-icons"><button type="button" class="hm-eye${helpOn ? "" : " off"}" title="${helpOn ? "Hide the help text" : "Show the help text"}">👁</button>`
+      + `<button type="button" class="hm-close" title="Close (Esc)">✕</button></span></span>`;
+    const lead = main.kind ? `<b class="hm-lead${main.ok ? "" : " no"}">${mainLabel(main, t)}</b>` : "";
+    let html = `<div class="hm-top${helpOn ? "" : " hm-compact"}">${icons}${helpOn ? `<div class="hm-text">${lead}${main.text || ""}</div>` : ""}</div>`;
+    // Buildings allowed on this hex (ones you can't afford yet are greyed, with their price) and Bombard, all on one row.
+    const builds = Object.keys(B.TYPES).map((k) => ({ k, o: R.option(g, p, t, k) }))
+      .filter(({ o }) => o.ok || /costs \d+, you have/.test(o.text));
+    const bomb = R.option(g, p, t, "bomb");
+    const row = builds.map(({ k, o }) =>
+      `<button type="button" class="hm-build${o.ok ? "" : " no"}" data-mode="${k}" title="Build: ${B.TYPES[k].about}">${ICON[k] || ""} ${B.TYPES[k].name} <b>${B.TYPES[k].cost}</b></button>`);
+    if (bomb.kind === "bomb") row.push(`<button type="button" class="hm-build hm-bomb${bomb.ok ? "" : " no"}" data-mode="bomb" title="${bomb.text}">💣 Bombard <b>${R.SETTINGS.bombCost}</b></button>`);
+    // Out of resources or armies: End turn becomes the top option (it replaces the pop-up bar in this layout).
+    if (pl.bank === 0 || pl.supply === 0) row.unshift(`<button type="button" class="hm-build hm-end" data-mode="end" title="End your turn (E)">End turn</button>`);
+    if (row.length) html += `<div class="hm-row">${row.join("")}</div>`;
+    box.innerHTML = html;
+    box.querySelector(".hm-close").onclick = (e) => { e.stopPropagation(); act("close"); };
+    box.querySelector(".hm-eye").onclick = (e) => {
+      e.stopPropagation(); helpOn = !helpOn;
+      try { localStorage.setItem("hexmenuHelp", helpOn ? "on" : "off"); } catch (_) { /* private mode: just for this visit */ }
+      show(g, p, t, act);
+    };
+    box.querySelectorAll("[data-mode]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); act(b.dataset.mode || null); }; });
+    box.hidden = false;
+    place();
+  }
+
+  function hide() { const box = $("hexmenu"); if (box) box.hidden = true; const ln = $("hexmenu-line"); if (ln) ln.setAttribute("hidden", ""); key = null; }
+
+  // Put the menu at the hex's 5 o'clock (below and to the right), at least two hexes away so it never hides the hex
+  // or its neighbours; near the right edge it goes to 7 o'clock (below and to the left) instead. If neither side has
+  // room (a very narrow screen), it goes two hexes below (or above) the hex.
+  function place() {
+    const box = $("hexmenu"), wrap = $("boardwrap");
+    if (!box || box.hidden || !key) return;
+    const hex = document.querySelector(`#board g.hex[data-key="${key}"]`);
+    const line = $("hexmenu-line");
+    if (!hex) { box.style.visibility = "hidden"; if (line) line.setAttribute("hidden", ""); return; }
+    const h = hex.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+    if (h.width < 1) { box.style.visibility = "hidden"; if (line) line.setAttribute("hidden", ""); return; }
+    box.style.visibility = "visible";
+    const bw = box.offsetWidth, bh = box.offsetHeight, pad = 4;
+    const gapX = Math.max(24, h.width * 2), gapY = Math.max(16, h.height * 0.6);   // two hexes across, a little way down
+    const hl = h.left - w.left, hr = h.right - w.left, ht = h.top - w.top, hb = h.bottom - w.top;
+    let x = hr + gapX, y = hb + gapY - h.height;                           // 5 o'clock
+    if (x + bw > w.width - pad) x = hl - gapX - bw;                        // no room on the right: 7 o'clock
+    if (x < pad) {                                                         // no room either side: two hexes below, else above
+      x = Math.max(pad, Math.min(w.width - bw - pad, hl + h.width / 2 - bw / 2));
+      y = hb + h.height * 2;
+      if (y + bh > w.height - pad) y = ht - h.height * 2 - bh;
+    }
+    y = Math.max(pad, Math.min(w.height - bh - pad, y));
+    box.style.left = `${x}px`; box.style.top = `${y}px`;
+    // Leader line: from the nearest point on the menu's edge to the hex's outline (the hex top is about as tall as it is
+    // wide on a flat map, flattened by the tilt, so the outline is treated as an ellipse round the hex's top face).
+    if (line) {
+      const cx = hl + h.width / 2, cy = ht + h.width * 0.42, rx = h.width / 2, ry = h.width * 0.4;
+      const px = Math.max(x, Math.min(x + bw, cx)), py = Math.max(y, Math.min(y + bh, cy));
+      const dx = px - cx, dy = py - cy, k = 1 / Math.sqrt((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) || 1);
+      const sx = cx + dx * Math.min(1, k), sy = cy + dy * Math.min(1, k);
+      const ln = $("hml"), dot = $("hmdot");
+      ln.setAttribute("x1", sx.toFixed(1)); ln.setAttribute("y1", sy.toFixed(1)); ln.setAttribute("x2", px.toFixed(1)); ln.setAttribute("y2", py.toFixed(1));
+      dot.setAttribute("cx", sx.toFixed(1)); dot.setAttribute("cy", sy.toFixed(1));
+      line.removeAttribute("hidden");   // (an <svg> has no .hidden property: use the attribute)
+    }
+  }
+
+  window.HexMenu = { show, hide, place };
+})();

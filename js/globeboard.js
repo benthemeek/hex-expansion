@@ -74,7 +74,7 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
     const clip = GB.whole ? {} : { "clip-path": "url(#ghalf)" };
     const base = h.el("g", { id: "base" }, svg);
     h.el("g", Object.assign({ id: "over" }, clip), svg);
-    h.corners(base, g);                                                 // scoreboards: top corners, and the strip under the cut line
+    // (scoreboards: floating boxes now, seaticons.js)                                                 // scoreboards: top corners, and the strip under the cut line
     const ball = h.el("g", clip, base);
     h.el("circle", { cx: 0, cy: 0, r: Rp * 1.16, class: "globe-glow", fill: "url(#gglow)" }, ball);
     h.el("circle", { cx: 0, cy: 0, r: Rp * 0.995, class: "globe-sea" }, ball);
@@ -132,12 +132,14 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
         r.walls.forEach((w, a) => { const b = (a + 1) % rc.length, q = [topP[a], topP[b], low[b], low[a]];
           if (area(q) < 0) w.setAttribute("display", "none"); else { w.removeAttribute("display"); w.setAttribute("points", pts(q)); } });
       }
-      // Pictures stand straight out from the ball, like pins: turned to point away from its middle on screen, and
+      // Pictures lean like pins, turned to point away from a spot a couple of hexes above the bottom of the ball
+      // (its south pole on screen) rather than its middle: a gentler, steadier lean while dragging. They are also
       // shorter the more they point at the viewer (seen from above in the middle, from the side at the edge).
       const [x, y] = P(c, r.hgt), out = Math.hypot(c[0], c[1]), k = 0.4 + 0.6 * Math.max(0, c[2]);
       if (c[2] < 0.02) r.cg.setAttribute("display", "none");
       else {
-        const ang = Math.atan2(c[0], c[1]) * 180 / Math.PI, tall = 0.45 + 0.55 * out;
+        const fy = Rp - SIZE * Math.sqrt(3) * 2;                          // lean focus: two hexes above the bottom of the ball
+        const ang = Math.atan2(x, fy - y) * 180 / Math.PI, tall = 0.45 + 0.55 * out;
         r.cg.removeAttribute("display");
         r.cg.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(1)}) scale(0.95,${(0.95 * tall).toFixed(3)})`);
       }

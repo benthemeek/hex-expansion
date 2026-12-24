@@ -245,7 +245,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     if (!byLand && !bySea) return null;
     const attackers = ns.filter((n) => n.owner === p && n.supplied && n.army);      // armies and supplied ships
     const helpers = t.owner && t.supplied ? ns.filter((n) => (n.owner === t.owner && n.supplied && n.army) || S.mine(n, t.owner)) : [];
-    let defence = t.army + (t.building === "tower" && t.ready && isSeat(t.owner) ? 1 : 0);    // a working watchtower defends like an army
+    let defence = t.army + (t.building === "tower" && t.ready && isSeat(t.owner) ? 1 : 0);    // a working tower defends like an army
     if (t.owner && t.supplied) defence += SETTINGS.landDefence + (SETTINGS.terrainDefence[t.terrain] || 0) + helpers.length;
     const attack = 1 + attackers.length;
     return { attack, defence, chance: winChance(attack, defence), ok: true, attackers, helpers, bySea };

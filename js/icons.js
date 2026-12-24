@@ -1,7 +1,7 @@
 /*
 MODULE: icons.js
 ROLE: Library (used by board.js on index.html)
-PURPOSE: Draws the little 3D-looking pictures that stand on the hexes: castles for cities (flag in the owner's colour), grey snow-capped mountains on hills, ships (a boat with a sail in its side's colour), cities (walled blocks, gold for starting cities, with a wooden dock when they touch water), armies (tokens), hills (pyramids), forests (cones), fort ruins, water waves, and the four buildings (farm, barracks, harbour, watchtower). Every picture stays within about 17 px of its hex centre and 20 px above it (hexes are 52 px wide), so nothing spills into the next hex.
+PURPOSE: Draws the little 3D-looking pictures that stand on the hexes: castles for cities (flag in the owner's colour), grey snow-capped mountains on hills, ships (a boat with a sail in its side's colour), cities (walled blocks, gold for starting cities, with a wooden dock when they touch water), armies (tokens), hills (pyramids), forests (cones), fort ruins, water waves, and the four buildings (farm, barracks, harbour, tower). Every picture stays within about 17 px of its hex centre and 20 px above it (hexes are 52 px wide), so nothing spills into the next hex.
 INPUT: Icons.draw(kind, parent <g>, x, y, opts) with kind one of city, army, ship, hill, forest, ruins, waves, farm, barracks, harbour, tower; opts {side: "p1"-"p4" (seat colour), faded: bool, dock: bool (city touching water), home: bool (starting city, drawn gold)}.
 OUTPUT: window.Icons = {draw, TILT_UP}: SVG shapes added to parent.
 DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).

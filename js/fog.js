@@ -1,7 +1,7 @@
 /*
 MODULE: fog.js
 ROLE: Library (used by rules.js, ai.js and game.js on index.html)
-PURPOSE: Fog of war (game options: g.fogOff = whole map known from the start, g.fov = field of view: see only 1 hex past your land and 2 around your armies and ships): each seat in the game sees hexes near its own land (forests it doesn't hold block the view past them), 4-5 hexes around its working watchtowers, plus the water its harbours touch and that water's shores up to 6 hexes from the harbour. Hexes it has seen before stay explored (land, water, terrain, buildings and cities as last seen, but no armies); hexes never seen stay hidden.
+PURPOSE: Fog of war (game options: g.fogOff = whole map known from the start, g.fov = field of view: see only 1 hex past your land and 2 around your armies and ships): each seat in the game sees hexes near its own land (forests it doesn't hold block the view past them), 4-5 hexes around its working towers, plus the water its harbours touch and that water's shores up to 6 hexes from the harbour. Hexes it has seen before stay explored (land, water, terrain, buildings and cities as last seen, but no armies); hexes never seen stay hidden.
 INPUT: Fog.reset(game), Fog.update(game) after every change; Fog.view(game, player, tile).
 OUTPUT: window.Fog = {SIGHT, reset, update, visible, view}. view() returns what that player sees of a tile: {state: "hidden"|"memory"|"visible", land, owner, city, army, ship (seat of a ship on water, when visible), supplied, terrain, building, ready}.
 DEPENDENCIES: hexgrid.js (window.Hex), loaded first.
@@ -12,11 +12,11 @@ DEPENDENCIES: hexgrid.js (window.Hex), loaded first.
   const H = window.Hex;
   const SIGHT = 2;        // how many hexes beyond your own land you can see
   const PORT_SIGHT = 6;   // a harbour sees its water and shores this far away
-  const TOWER_SIGHT = 4;  // a watchtower sees this far (one more on a hill)
+  const TOWER_SIGHT = 4;  // a tower sees this far (one more on a hill)
   const NEAR_SIGHT = 1;   // field of view on: your land sees only this far past its edge...
   const ARMY_SIGHT = 2;   // ...and your armies and ships this far
   // Game options: g.fogOff = the whole map is known from the start (land, owners, cities, buildings; armies only
-  // where you can see); g.fov = field of view (you see only near your land and units, so watchtowers matter more).
+  // where you can see); g.fov = field of view (you see only near your land and units, so towers matter more).
   // Both off = the usual fog. Fog off and field of view off = everything visible all the time.
 
   function reset(g) {
@@ -47,7 +47,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), loaded first.
         }
         ring = next;
       }
-      // Working watchtowers see further, over forests too.
+      // Working towers see further, over forests too.
       for (const w of g.map.list) {
         if (w.building !== "tower" || !w.ready || w.owner !== p) continue;
         const reach = w.terrain === "hill" ? TOWER_SIGHT + 1 : TOWER_SIGHT;
