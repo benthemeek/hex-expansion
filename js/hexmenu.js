@@ -11,7 +11,7 @@ PURPOSE: The hex menu (the normal layout; ?menu=0 brings back the old Build card
 INPUT: HexMenu.show(game, seat, tile, act) — act(mode) does the action on that tile (mode null = main action,
        "farm"/"barracks"/"harbour"/"tower"/"bomb" = build or bombard); HexMenu.hide(); HexMenu.place() after the
        map moves. Uses Rules.option for every choice, so it offers exactly what a click would do.
-OUTPUT: window.HexMenu = {show, hide, place}; the #hexmenu box inside #boardwrap (index.html), and a thin leader line (#hexmenu-line) from the menu's edge to the selected hex's outline.
+OUTPUT: window.HexMenu = {show, hide, place, newGame (help text shown again)}; the #hexmenu box inside #boardwrap (index.html), and a thin leader line (#hexmenu-line) from the menu's edge to the selected hex's outline.
 DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (window.Buildings.TYPES), style.css (.hexmenu styles).
 */
 (function () {
@@ -20,8 +20,7 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
   const ICON = { farm: "🌾", barracks: "⛺", harbour: "⚓", tower: "🗼" };
   let key = null;
   let infoFor = null;                      // the build button whose "i" explanation is open: {key (hex), mode}
-  let helpOn = true;                       // the help text at the top of the menu (the eye button hides it)
-  try { helpOn = localStorage.getItem("hexmenuHelp") !== "off"; } catch (_) { /* no storage: keep it on */ }
+  let helpOn = true;                       // the help text at the top of the menu: shown at the start of every game (the eye hides it until the next game)
 
   // What a second click on the hex does: "Click again to place an army", "…to pick up the ship", "…to attack"…
   function mainLabel(o, t) {
@@ -80,7 +79,6 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
     box.querySelector(".hm-close").onclick = (e) => { e.stopPropagation(); act("close"); };
     box.querySelector(".hm-eye").onclick = (e) => {
       e.stopPropagation(); helpOn = !helpOn;
-      try { localStorage.setItem("hexmenuHelp", helpOn ? "on" : "off"); } catch (_) { /* private mode: just for this visit */ }
       show(g, p, t, act);
     };
     box.querySelectorAll("[data-mode]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); act(b.dataset.mode || null); }; });
@@ -131,5 +129,5 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
     }
   }
 
-  window.HexMenu = { show, hide, place };
+  window.HexMenu = { show, hide, place, newGame: () => { helpOn = true; } };   // a new game: help text shown
 })();

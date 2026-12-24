@@ -48,7 +48,14 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   const nameOf = (p) => (online && online.names[p] ? ` (${online.names[p]})` : "");
 
   document.addEventListener("panelbox-open", () => { if (g) draw(); });   // a box was opened: fill it in
+  let drawnGame = null;                // which game was drawn last: a new one resets the panel boxes and menu help
   function draw() {
+    const gid = g ? `${g.seed}/${g.startedAt}` : null;
+    if (gid && gid !== drawnGame) {
+      drawnGame = gid;
+      if (window.PanelBoxes) window.PanelBoxes.newGame();     // Dice and Log start folded in every game
+      if (window.HexMenu && window.HexMenu.newGame) window.HexMenu.newGame();   // the menu's help text starts shown
+    }
     const who = viewer();
     const view = (t) => (who ? Fog.view(g, who, t) : Object.assign({ state: "visible" }, t));
     Board.draw($("board"), g, { view, viewer: canAct() ? g.current : 0, starving: R.starvingTo(g) });
