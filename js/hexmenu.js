@@ -5,7 +5,8 @@ PURPOSE: The hex menu (the normal layout; ?menu=0 brings back the old Build card
          pops up beside it (5 o'clock, two hexes away, with a thin leader line). Its help text starts with what a
          second click on the hex does ("Click again to attack", "…to place an army", pick up, siege, place a ship),
          then the details; the eye button at the top right hides the help (remembered on this device). Below it,
-         one button per line for every building allowed on that hex and Bombard when that hex can be bombarded.
+         one button per line for every building allowed on that hex and Bombard when that hex can be bombarded,
+         each with a small "i" at its right that shows what it does.
          Replaces the side panel's Build card and the phone bar's Build button.
 INPUT: HexMenu.show(game, seat, tile, act) — act(mode) does the action on that tile (mode null = main action,
        "farm"/"barracks"/"harbour"/"tower"/"bomb" = build or bombard); HexMenu.hide(); HexMenu.place() after the
@@ -18,6 +19,7 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
   const $ = (id) => document.getElementById(id);
   const ICON = { farm: "🌾", barracks: "⛺", harbour: "⚓", tower: "🗼" };
   let key = null;
+  let infoFor = null;                      // the build button whose "i" explanation is open: {key (hex), mode}
   let helpOn = true;                       // the help text at the top of the menu (the eye button hides it)
   try { helpOn = localStorage.getItem("hexmenuHelp") !== "off"; } catch (_) { /* no storage: keep it on */ }
 
@@ -55,9 +57,17 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
     const builds = Object.keys(B.TYPES).map((k) => ({ k, o: R.option(g, p, t, k) }))
       .filter(({ o }) => o.ok || /costs \d+, you have/.test(o.text));
     const bomb = R.option(g, p, t, "bomb");
-    const row = builds.map(({ k, o }) =>
-      `<button type="button" class="hm-build${o.ok ? "" : " no"}" data-mode="${k}" title="Build: ${B.TYPES[k].about}">${ICON[k] || ""} ${B.TYPES[k].name} <b>${B.TYPES[k].cost}</b></button>`);
-    if (bomb.kind === "bomb") row.push(`<button type="button" class="hm-build hm-bomb${bomb.ok ? "" : " no"}" data-mode="bomb" title="${bomb.text}">💣 Bombard <b>${R.SETTINGS.bombCost}</b></button>`);
+    // Each build / bombard button has a small "i" at its right: tap it to read what that choice does, under the button.
+    if (infoFor && infoFor.key !== t.key) infoFor = null;
+    const item = (mode, cls, label, about) => {
+      const open = infoFor && infoFor.mode === mode;
+      return `<div class="hm-item"><button type="button" class="hm-build${cls}" data-mode="${mode}">${label}</button>`
+        + `<button type="button" class="hm-info${open ? " on" : ""}" data-info="${mode}" title="What does this do?" aria-label="What does this do?">i</button></div>`
+        + (open ? `<div class="hm-about">${about}</div>` : "");
+    };
+    const row = builds.map(({ k, o }) => item(k, o.ok ? "" : " no", `${ICON[k] || ""} ${B.TYPES[k].name} <b>${B.TYPES[k].cost}</b>`, B.TYPES[k].about));
+    if (bomb.kind === "bomb") row.push(item("bomb", " hm-bomb" + (bomb.ok ? "" : " no"), `💣 Bombard <b>${R.SETTINGS.bombCost}</b>`,
+      "Destroys everything on one enemy hex you can see (its army or ship and its building, never a city) and turns the hex wild. " + bomb.text));
     // Out of resources or armies: End turn becomes the top option (it replaces the pop-up bar in this layout).
     if (pl.bank === 0 || pl.supply === 0) row.unshift(`<button type="button" class="hm-build hm-end" data-mode="end" title="End your turn (E)">End turn</button>`);
     if (row.length) html += `<div class="hm-row">${row.join("")}</div>`;
@@ -69,6 +79,9 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
       show(g, p, t, act);
     };
     box.querySelectorAll("[data-mode]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); act(b.dataset.mode || null); }; });
+    box.querySelectorAll("[data-info]").forEach((b) => {
+      b.onclick = (e) => { e.stopPropagation(); const m = b.dataset.info; infoFor = infoFor && infoFor.mode === m ? null : { key: t.key, mode: m }; show(g, p, t, act); };
+    });
     box.hidden = false;
     place();
   }

@@ -510,3 +510,10 @@ body.online #newgame, body.online #replay, body.online #watch { display: none; }
 .die svg circle { fill: currentColor; }
 .die.mini { width: 14px; height: 14px; margin-right: -2px; }
 .die.mini svg { width: 90%; height: 90%; }
+
+/* Hex menu: a small "i" at the right of each build / bombard button, and the explanation it opens */
+.hm-item { display: flex; gap: 4px; align-items: stretch; }
+.hm-item .hm-build { flex: 1; width: auto; min-width: 0; }
+.hm-info { flex: 0 0 24px; padding: 0; border-radius: 7px; font: italic 800 13px Georgia, serif; color: #c9ced8; background: #232838; border: 1px solid #3c4260; cursor: pointer; }
+.hm-info:hover, .hm-info.on { background: var(--gold); color: #222; border-color: var(--gold); }
+.hm-about { margin: 0 0 2px; padding: 6px 8px; border-radius: 7px; background: #171b26; color: #c9ced8; font-size: 12px; line-height: 1.35; }
