@@ -33,6 +33,8 @@ DEPENDENCIES: none.
     prep: 0,          // value of gathering armies around an enemy city before a siege
     cut: 1,           // value of cutting enemy supply lines
     compact: 1,       // value of keeping its land in one compact block
+    reach: 1,         // value of pushing a line of land toward a city it can see (to siege it and starve its area)
+    frontier: 0.3,    // value of pushing into unexplored land (to find cities)
     expert: false,    // the Expert's extra planning (see ai.js)
   };
   const STYLES = {
@@ -40,7 +42,7 @@ DEPENDENCIES: none.
     explorer: {
       label: "Explorer", level: "Easy",
       about: "Races for wild land and empty cities, builds harbours and ships early to reach islands, scouts with towers, and avoids fights it isn't sure to win.",
-      dials: { wild: 1.6, enemy: 0.6, minOdds: 0.5, minSiege: 0.45, harbour: 1.8, ships: 1.6, scout: true, place: 0.7, farms: 1.2, bombAt: 18, bombMin: 25 },
+      dials: { reach: 2.2, frontier: 1, compact: 0.3, wild: 1.6, enemy: 0.6, minOdds: 0.5, minSiege: 0.45, harbour: 1.8, ships: 1.6, scout: true, place: 0.7, farms: 1.2, bombAt: 18, bombMin: 25 },
     },
     aggressive: {
       label: "Aggressive", level: "Medium",
@@ -50,12 +52,12 @@ DEPENDENCIES: none.
     turtle: {
       label: "Turtle", level: "Medium",
       about: "Guards its cities with armies and towers, fills its land with farms and barracks, never moves a guard and only attacks at good odds.",
-      dials: { guard: 2.5, tower: 16, farms: 2.5, enemy: 0.7, minOdds: 0.45, minSiege: 0.45, siege: 0.8, place: 0.6, pickup: false, investAt: 6, bombMin: 20 },
+      dials: { reach: 0.5, guard: 2.5, tower: 16, farms: 2.5, enemy: 0.7, minOdds: 0.45, minSiege: 0.45, siege: 0.8, place: 0.6, pickup: false, investAt: 6, bombMin: 20 },
     },
     expert: {
       label: "Expert", level: "Hard",
       about: "Grabs land fast, builds farms early around every city, only starts a siege it can likely finish this turn, guards threatened cities, gangs up on the side with the most cities and spends everything on cities near the turn limit.",
-      dials: { expert: true, prep: 2, guard: 1.8, wild: 1.7, minOdds: 0.33, minSiege: 0.3, siege: 1.2, harbour: 1.4, ships: 1.3, farms: 2.5, investAt: 6, bombMin: 12, bombChoke: 0.7 },
+      dials: { reach: 1.4, expert: true, prep: 2, guard: 1.8, wild: 1.7, minOdds: 0.33, minSiege: 0.3, siege: 1.2, harbour: 1.4, ships: 1.3, farms: 2.5, investAt: 6, bombMin: 12, bombChoke: 0.7 },
     },
   };
   const LIST = ["balanced", "explorer", "aggressive", "turtle", "expert"];

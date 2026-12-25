@@ -19,7 +19,8 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
   const $ = (id) => document.getElementById(id);
   const ICON = { farm: "🌾", barracks: "⛺", harbour: "⚓", tower: "🗼" };
   let key = null;
-  let infoFor = null;                      // the build button whose "i" explanation is open: {key (hex), mode}
+  let infoFor = null;
+  let lastHtml = "", lastKey = null;       // what the menu showed last, to skip rewriting it when nothing changed                      // the build button whose "i" explanation is open: {key (hex), mode}
   let helpOn = true;                       // the help text at the top of the menu: shown at the start of every game (the eye hides it until the next game)
 
   // What a second click on the hex does: "Click again to place an army", "…to pick up the ship", "…to attack"…
@@ -60,7 +61,7 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
       + `<circle cx="8" cy="5" r="4"/><path d="M1 18c0-5 3-8 7-8s7 3 7 8z"/></svg>`;
     // What a second click on the hex takes, in red after each number ("7 −1 💰"); "+1" in green when it gives one back.
     const cost = main.kind ? main.cost || 1 : 0;
-    const army = main.kind === "place" ? -1 : main.kind === "pickup" ? 1 : main.kind === "attack" || main.kind === "siege" ? (main.info && main.info.sink ? 0 : -1) : 0;
+    const army = main.kind === "place" ? -1 : main.kind === "pickup" ? 1 : main.kind === "attack" || main.kind === "siege" ? (main.info && main.info.sink || main.noArmy ? 0 : -1) : 0;
     const delta = (d) => (d ? `<span class="${d < 0 ? "hm-minus" : "hm-plus"}">${d < 0 ? "−" + -d : "+" + d}</span>` : "");
     const stats = `${who}<span class="hm-stats${main.kind && !main.ok ? " cant" : ""}"><span class="hm-stat${zero(pl.bank)}" title="Resources">${pl.bank}${delta(-cost)} 💰</span>`
       + `<span class="hm-stat${zero(pl.supply)}" title="Army supply">${pl.supply}${delta(army)} ⚔</span></span>`;
@@ -98,7 +99,11 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
     // Out of resources or armies: End turn becomes the top option (it replaces the pop-up bar in this layout).
     if (pl.bank === 0 || pl.supply === 0) row.unshift(`<button type="button" class="hm-build hm-end" data-mode="end" title="End your turn (E)">End turn</button>`);
     if (row.length) html += `<div class="hm-row">${row.join("")}</div>`;
-    box.innerHTML = html;
+    // Same menu for the same hex as last time (a redraw that changed nothing here): leave it alone, so the page has
+    // nothing to lay out again; only the buttons are pointed at the latest game state below.
+    const same = html === lastHtml && t.key === lastKey && !box.hidden;
+    if (!same) box.innerHTML = html;
+    lastHtml = html; lastKey = t.key;
     box.querySelector(".hm-close").onclick = (e) => { e.stopPropagation(); act("close"); };
     box.querySelector(".hm-eye").onclick = (e) => {
       e.stopPropagation(); helpOn = !helpOn;
@@ -109,7 +114,7 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
       b.onclick = (e) => { e.stopPropagation(); const m = b.dataset.info; infoFor = infoFor && infoFor.mode === m ? null : { key: t.key, mode: m }; show(g, p, t, act); };
     });
     box.hidden = false;
-    place();
+    if (!same) place();
   }
 
   function hide() { const box = $("hexmenu"); if (box) box.hidden = true; const ln = $("hexmenu-line"); if (ln) ln.setAttribute("hidden", ""); key = null; }

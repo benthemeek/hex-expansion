@@ -11,6 +11,7 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
   const SVG = "http://www.w3.org/2000/svg";
   const GB = { active: false, whole: false, spots: new Map() };                 // active: the board shows a globe; spots: where tiles are now
   let miniRecs = [], miniR = 0, miniY = 0;                            // the small whole globe under the half view
+  let sigs = new Map(), drawnId = "", drawnWhole = null;            // partial redraws: each hex's last picture signature
   let M = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], recs = [], tilesG = null, Rp = 300, G = null, lastKey = "", SIZE = 30;
   const watchers = [];
   const rp = (g, size) => size * Math.sqrt(3) * g.map.globe / 1.12;         // ball radius: tiles about as big as flat hexes
@@ -60,6 +61,23 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
     GB.active = true; SIZE = h.SIZE; Rp = rp(g, SIZE); G = window.Globe.geometry(g.map.globe);
     const key = `${g.seed}/${g.size}/${g.map.list.length}`;
     if (key !== lastKey) { lastKey = key; face(g, o.viewer || g.current); }
+    const id = `${key}/${g.startedAt}/${window.SIMPLE_GFX ? "s" : "f"}`, starving0 = o.starving || new Map();
+    if (drawnId === id && drawnWhole === GB.whole && tilesG && tilesG.isConnected && svg.contains(tilesG)) {
+      // Only the hexes whose picture changed: rebuild each in place, place it on the ball, recolour it on the small globe.
+      for (const ch of [...svg.children]) if (ch.tagName !== "defs" && ch.id !== "base" && ch.id !== "over") ch.remove();
+      recs.forEach((r, n) => {
+        const t = r.t, v = o.view(t), sig = h.sigOf(g, o, t, v, starving0);
+        if (sigs.get(t.key) === sig) return;
+        const nr = makeRec(g, o, h, t, starving0, null);
+        if (r.grp.parentNode) r.grp.parentNode.replaceChild(nr.grp, r.grp);
+        recs[n] = nr; sigs.set(t.key, sig);
+        const sp = placeRec(nr);
+        if (sp) GB.spots.set(t.key, sp[0]); else GB.spots.delete(t.key);
+        const mr = miniRecs.find(([gi]) => gi === t.gi);
+        if (mr) mr[1].setAttribute("class", miniClass(v));
+      });
+      return GB.spots;
+    }
     svg.textContent = "";
     const defs = h.el("defs", {}, svg);
     const glow = h.el("radialGradient", { id: "gglow" }, defs);
@@ -92,26 +110,32 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
       const R = window.Rules;
       for (const t of g.map.list) {
         const v = o.view(t);
-        const cls = v.state === "hidden" ? "mm-fog" : !v.land ? (R.isSeat(v.owner) ? `mm-water mm-lane mm-p${v.owner}` : "mm-water")
-          : R.isSeat(v.owner) ? `mm-p${v.owner}` : v.owner === R.WILD ? "mm-wild" : "mm-open";
-        miniRecs.push([t.gi, h.el("polygon", { class: cls + (v.state === "memory" ? " mm-old" : "") }, mt)]);
+        miniRecs.push([t.gi, h.el("polygon", { class: miniClass(v) }, mt)]);
       }
       h.el("circle", { cx: 0, cy: miniY, r: miniR, class: "gsmall-rim" }, mg);
     }
     const starving = o.starving || new Map(), R = window.Rules;
-    recs = g.map.list.map((t) => {
+    recs = g.map.list.map((t) => makeRec(g, o, h, t, starving, tilesG));
+    sigs = new Map(recs.map((r) => [r.t.key, r.sig]));
+    drawnId = id; drawnWhole = GB.whole;
+    return project();
+  }
+
+  // One hex of the ball: its group (added to parent) and the shapes project() moves when the ball turns.
+  function makeRec(g, o, h, t, starving, parent) {
+    const R = window.Rules, tilesG = parent;
       const v = o.view(t), e = h.heightOf(v), grp = h.el("g", { class: "hex " + v.state + (v.land ? " land" : " water"), "data-key": t.key }, tilesG);
       const side = h.sideFill(v), n = G.corners[t.gi].length;
       const walls = e > 0 ? Array.from({ length: n }, () => h.el("polygon", { class: "side-r", style: "fill:" + side }, grp)) : [];
       const top = h.el("polygon", { class: "top" + (v.land && v.owner === R.WILD ? " empty" : ""), style: "fill:" + h.topFill(v) }, grp);
       const extra = [];                                                // [polygon, how far in towards the middle]
       if (v.state !== "hidden" && !v.land && R.isSeat(v.owner)) extra.push([h.el("polygon", { class: `lane lane-p${v.owner}` }, grp), 0]);
-      if (v.state !== "hidden" && R.isSeat(v.owner)) extra.push([h.el("polygon", { class: `rim rim-p${v.owner}` + (v.supplied ? "" : " rim-cut") }, grp), 0.12]);
+      if (v.state !== "hidden" && R.isSeat(v.owner) && !(window.SIMPLE_GFX && v.land)) extra.push([h.el("polygon", { class: `rim rim-p${v.owner}` + (v.supplied ? "" : " rim-cut") }, grp), 0.12]);
       if (v.state === "visible" && v.owner === R.WILD && starving.has(t.key)) { const to = starving.get(t.key); extra.push([h.el("polygon", { class: "rim rim-dying " + (to ? `rim-p${to}` : "rim-open") }, grp), 0.12]); }
       // Sand along each edge that touches known water: the neighbour across edge j is the one whose middle is nearest
       // the middle of that edge.
       const beaches = [];
-      if (v.land && v.state !== "hidden") {
+      if (v.land && v.state !== "hidden" && !window.SIMPLE_GFX) {
         const cs = G.corners[t.gi], ns = window.Hex.neighbours(g.map, t);
         for (let j = 0; j < cs.length; j++) {
           const a = cs[j], b = cs[(j + 1) % cs.length], m = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -122,19 +146,23 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
       }
       const cg = h.el("g", {}, grp), mg = h.el("g", {}, grp);       // cg: pictures (lean with the ball), mg: markers (upright)
       h.content(cg, g, o, t, v, 0, 0, SIZE - 1, mg);
-      return { t, grp, hgt: 1 + e / Rp, walls, top, extra, beaches, cg, mg };
-    });
-    return project();
+      return { t, grp, hgt: 1 + e / Rp, walls, top, extra, beaches, cg, mg, sig: h.sigOf(g, o, t, v, starving) };
+  }
+
+  function miniClass(v) {
+    const R = window.Rules;
+    const cls = v.state === "hidden" ? "mm-fog" : !v.land ? (R.isSeat(v.owner) ? `mm-water mm-lane mm-p${v.owner}` : "mm-water")
+      : R.isSeat(v.owner) ? `mm-p${v.owner}` : v.owner === R.WILD ? "mm-wild" : "mm-open";
+    return cls + (v.state === "memory" ? " mm-old" : "");
   }
 
   // Place everything for the current turn of the ball; returns the spots for board.js.
-  function project() {
-    const spots = new Map(), vis = [];
-    for (const r of recs) {
+  // Put one hex where the current turn of the ball shows it: [its spot for board.js, its depth], or null when out of sight.
+  function placeRec(r) {
       const i = r.t.gi, c = rot(G.c[i]);
-      if (c[2] < -0.05) { r.grp.setAttribute("display", "none"); continue; }
+      if (c[2] < -0.05) { r.grp.setAttribute("display", "none"); return null; }
       const rc = G.corners[i].map(rot), topP = rc.map((v) => P(v, r.hgt));
-      if (area(topP) > 0 && c[2] < 0.2) { r.grp.setAttribute("display", "none"); continue; }   // turned away, at the very edge
+      if (area(topP) > 0 && c[2] < 0.2) { r.grp.setAttribute("display", "none"); return null; }   // turned away, at the very edge
       r.grp.removeAttribute("display");
       r.top.setAttribute("points", pts(topP));
       for (const [poly, k] of r.extra) poly.setAttribute("points", pts(rc.map((v) => P([0, 1, 2].map((j) => v[j] * (1 - k) + c[j] * k), r.hgt))));
@@ -164,8 +192,16 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
       }
       if (c[2] < 0.15) r.mg.setAttribute("display", "none");
       else { r.mg.removeAttribute("display"); r.mg.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${k.toFixed(3)})`); }
-      spots.set(r.t.key, { x, y, e: 0, s: (SIZE - 1) * k, poly: topP });
-      vis.push([c[2], r.grp]);
+      return [{ x, y, e: 0, s: (SIZE - 1) * k, poly: topP }, c[2]];
+  }
+
+  function project() {
+    const spots = new Map(), vis = [];
+    for (const r of recs) {
+      const sp = placeRec(r);
+      if (!sp) continue;
+      spots.set(r.t.key, sp[0]);
+      vis.push([sp[1], r.grp]);
     }
     for (const [i, poly] of miniRecs) {                              // the small globe: front side only
       if (rot(G.c[i])[2] < 0.02) { poly.setAttribute("display", "none"); continue; }

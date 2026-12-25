@@ -336,13 +336,13 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     run++;
     const Z = R.SIZES[size] || R.SIZES.medium;
     const sp = window.AIStyles.split(seats);       // setup values -> human / computer / off seats + computer styles
-    g = R.newGame(seed, { size, shape, fogOff: !!vis.fogOff, fov: !!vis.fov, seats: sp.seats, turnLimit: limit === undefined || isNaN(limit) ? Z.turns : limit });
+    g = R.newGame(seed, { size, shape, layout: vis.layout, scenario: vis.scenario, fogOff: !!vis.fogOff, fov: !!vis.fov, seats: sp.seats, turnLimit: limit === undefined || isNaN(limit) ? (vis.scenario ? 0 : Z.turns) : limit });   // a scenario brings its own turn limit
     g.styles = sp.styles;
     hover = null; tapped = null; busy = false; buildMode = null; curtain = false; lastHuman = 0; lastDice = null; fell = [];
     bannerShown = false; $("winbanner").hidden = true;
     $("cover").hidden = true;
     const code = [1, 2, 3, 4].map((p) => LETTER[seatValue(p)] || "-").join("");
-    history.replaceState(null, "", `?seed=${seed}&size=${g.size}&seats=${code}&limit=${g.turnLimit}` + (g.shape === "globe" ? "&shape=globe" : "") + (g.fogOff ? "&fog=off" : "") + (g.fov ? "" : "&fov=off") + (turnSecs ? `&timer=${turnSecs}` : "") + (menuUI ? "" : "&menu=0"));
+    history.replaceState(null, "", `?seed=${seed}&size=${g.size}&seats=${code}&limit=${g.turnLimit}` + (g.shape === "globe" ? "&shape=globe" : "") + (g.layout === "random" ? "&layout=random" : "") + (g.scenario ? `&scenario=${g.scenario}` : "") + (g.fogOff ? "&fog=off" : "") + (g.fov ? "" : "&fov=off") + (turnSecs ? `&timer=${turnSecs}` : "") + (menuUI ? "" : "&menu=0"));
     Camera.setWorld(Board.worldBox(g)); globeSpin();
     next();
   }
@@ -391,14 +391,25 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     if (g) {
       $("setsize").value = g.size;
       $("setshape").value = g.shape === "globe" ? "globe" : "flat";
+      $("setlayout").value = g.layout === "random" ? "random" : "mirror";
+      $("setscenario").value = g.scenario || "";
       $("setfog").value = g.fogOff ? "off" : "on"; $("setfov").value = g.fov ? "on" : "off";
       $("settimer").value = String(turnSecs);
       $("setlimit").value = g.turnLimit === R.SIZES[g.size].turns ? "auto" : [...$("setlimit").options].some((o) => o.value === String(g.turnLimit)) ? String(g.turnLimit) : "auto";
       for (const p of [1, 2, 3, 4]) $("seat" + p).value = watch ? (g.seats[p] === "off" ? "off" : g.seats[p] === "human" ? "balanced" : seatValue(p)) : seatValue(p);
     }
     $("setseed").value = "";
+    $("setsimple").checked = Board.isSimple();
     $("setup").showModal();
   }
+  // Setup: the historical scenarios (scenarios.js), and what the chosen one is about.
+  if (window.Scenarios) for (const sc of window.Scenarios.LIST) { const o = document.createElement("option"); o.value = sc.id; o.textContent = sc.name; $("setscenario").appendChild(o); }
+  const scenarioAbout = () => { const sc = window.Scenarios && window.Scenarios.get($("setscenario").value); $("scenarioabout").textContent = sc ? sc.about + " Map size, shape and layout are set by the scenario." : ""; };
+  $("setscenario").addEventListener("change", scenarioAbout);
+  // Menu: switch simple graphics on or off for this device, and redraw.
+  const simpleLabel = () => { $("simplegfx").textContent = `Simple graphics: ${Board.isSimple() ? "on" : "off"}`; };
+  simpleLabel();
+  $("simplegfx").addEventListener("click", () => { Board.setSimple(!Board.isSimple()); simpleLabel(); $("menu").open = false; if (g) draw(); });
   $("setupform").addEventListener("submit", (e) => {
     e.preventDefault();
     const seats = {};
@@ -406,9 +417,10 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     if ([1, 2, 3, 4].filter((p) => seats[p] !== "off").length < 2) { $("setuperr").textContent = "Pick at least two seats."; return; }
     $("setuperr").textContent = "";
     $("setup").close();
+    Board.setSimple($("setsimple").checked);
     const lim = $("setlimit").value;
     newGame(parseInt($("setseed").value, 10), $("setsize").value, seats, parseInt($("settimer").value, 10), lim === "auto" ? undefined : parseInt(lim, 10), $("setshape").value,
-      { fogOff: $("setfog").value === "off", fov: $("setfov").value === "on" });
+      { fogOff: $("setfog").value === "off", fov: $("setfov").value === "on", layout: $("setlayout").value, scenario: $("setscenario").value });
   });
   $("setupcancel").addEventListener("click", () => $("setup").close());
 
@@ -418,7 +430,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   document.addEventListener("click", (e) => { if (!e.target.closest("#menu")) $("menu").open = false; });
   Extras.surrender($("surrender"), { state: () => ({ g, online, mine: canAct() }), done: () => { deadline = 0; draw(); } });
   $("newgame").addEventListener("click", () => openSetup(false));
-  $("replay").addEventListener("click", () => newGame(g.seed, g.size, Object.fromEntries([1, 2, 3, 4].map((p) => [p, seatValue(p)])), turnSecs, g.turnLimit, g.shape, { fogOff: g.fogOff, fov: g.fov }));
+  $("replay").addEventListener("click", () => newGame(g.seed, g.size, Object.fromEntries([1, 2, 3, 4].map((p) => [p, seatValue(p)])), turnSecs, g.turnLimit, g.shape, { fogOff: g.fogOff, fov: g.fov, layout: g.layout, scenario: g.scenario }));
   $("watch").addEventListener("click", () => openSetup(true));
   $("wbnew").addEventListener("click", () => { $("winbanner").hidden = true; if (online) location.href = "lobby.html"; else openSetup(false); });
   $("wbmap").addEventListener("click", () => { $("winbanner").hidden = true; });
@@ -458,6 +470,6 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   if (params.get("watch") === "1") { seats[1] = "balanced"; seats[2] = "balanced"; }
   if (/^[a-f0-9]{10}$/.test(params.get("online") || "")) startOnline(params.get("online"));
   else newGame(parseInt(params.get("seed"), 10), params.get("size") || (fresh ? "small" : "medium"), seats, parseInt(params.get("timer"), 10), parseInt(params.get("limit"), 10), params.get("shape") || "flat",
-    { fogOff: params.get("fog") === "off", fov: params.get("fov") !== "off" });   // field of view is on unless the address says fov=off
+    { fogOff: params.get("fog") === "off", fov: params.get("fov") !== "off", layout: params.get("layout") === "random" ? "random" : "mirror", scenario: params.get("scenario") || "" });   // field of view is on unless the address says fov=off
   if ((params.get("setup") === "1" || fresh) && !params.get("online")) openSetup(false);   // from the lobby's Single player button: pick seats, size and styles first
 })();

@@ -582,3 +582,30 @@ body.online #newgame, body.online #replay, body.online #watch { display: none; }
 /* Sandy beach strip along land edges that touch water (board.js) */
 .beach { fill: #d9c48f; stroke: none; pointer-events: none; }
 .hex.memory .beach { opacity: .7; }
+
+/* Globe: the cloud fog drifts slowly back and forth (each puff out of step; off for people who ask for less motion) */
+@keyframes cloud-drift { from { transform: translate(-3px, 0); } to { transform: translate(3px, -1px); } }
+@keyframes cloud-drift-hi { from { transform: translate(2.5px, 0.5px); } to { transform: translate(-2.5px, -0.5px); } }
+#board.on-globe .cloudpuff { animation: cloud-drift 11s ease-in-out infinite alternate; }
+#board.on-globe .cloudpuff.hi { animation-name: cloud-drift-hi; animation-duration: 8s; }
+@media (prefers-reduced-motion: reduce) { #board.on-globe .cloudpuff { animation: none; } }
+
+/* Lighter decoration: one cloud puff per hex; on the globe only every other puff drifts */
+#board.on-globe .cloudpuff.hi { animation: none; }
+
+/* Simple graphics (board.js): explored hexes out of view are dimmed instead of misted; a little gap between flat hexes */
+#board.simple .hex.memory > * { opacity: .55; }
+#board.simple .hex polygon.top { stroke: #11131a; stroke-width: .8; }
+label.check { display: flex; gap: 6px; align-items: center; }
+
+/* Simple graphics: armies and ship sails get a dark outline so they stand out on coloured land */
+.simple-unit { stroke: #0d0f15; stroke-width: 1.3; }
+
+/* Scenario maps: city names under the castles */
+.citylabel { font: 700 6.5px system-ui, sans-serif; fill: #fff; stroke: #10131a; stroke-width: 1.8px; paint-order: stroke; text-anchor: middle; pointer-events: none; }
+
+/* Scenario maps: country names across the land (faint, so the hexes still show through; the powers in their colour) */
+.maplabel { font: 800 13px system-ui, sans-serif; letter-spacing: 3px; fill: #fff; fill-opacity: .5; stroke: #10131a; stroke-opacity: .5; stroke-width: 2px; paint-order: stroke; text-anchor: middle; pointer-events: none; }
+.maplabel.big { font-size: 22px; letter-spacing: 6px; }
+.maplabel.ml-p1 { fill: #9cc2ff; fill-opacity: .7; } .maplabel.ml-p2 { fill: #ff9d92; fill-opacity: .7; }
+.maplabel.ml-p3 { fill: #ffc27a; fill-opacity: .7; } .maplabel.ml-p4 { fill: #cfa8ff; fill-opacity: .7; }

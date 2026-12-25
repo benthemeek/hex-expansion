@@ -211,6 +211,32 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     return 0;
   }
 
+  // Cities worth driving a line of land toward: every city we can see that isn't ours and that our land doesn't touch yet,
+  // with how far our nearest land is from it now. A hex that brings our land closer scores more the closer it gets,
+  // so the computer pushes a spearhead to the city (then sieges it, starving its whole area) instead of only
+  // filling in its edges one hex at a time.
+  function reachTargets(g, p) {
+    const mine = g.map.list.filter((x) => x.owner === p && x.land && x.supplied);
+    const out = [];
+    for (const c of g.map.list) {
+      if (!c.city || c.owner === p || window.Fog.view(g, p, c).state === "hidden") continue;
+      let now = 99;
+      for (const x of mine) { const d = H.distance(x, c); if (d < now) now = d; }
+      if (now <= 1 || now > 9) continue;                                   // already beside it, or too far to plan for
+      out.push({ c, now, prize: seat(c.owner) ? 0.6 : 1 });                // wild and empty cities are the easy prize
+    }
+    return out;
+  }
+  function reachValue(targets, t) {
+    let best = 0;
+    for (const { c, now, prize } of targets) {
+      const d = H.distance(t, c);
+      if (d >= now) continue;                                              // not getting closer
+      best = Math.max(best, (10 - d) * prize);
+    }
+    return best;
+  }
+
   function nextMove(g, p) {
     if (g.winner || g.players[p].bank < 1) return null;
     const bank = g.players[p].bank, st = R.stats(g, p);
@@ -221,6 +247,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     const left = g.turnLimit ? g.turnLimit - g.turn : 99;
     let leader = 0;
     if (W.expert) { let most = -1; for (const e of g.order) if (e !== p && !g.out[e]) { const c = R.stats(g, e).cities; if (c > most) { most = c; leader = e; } } }
+    const targets = W.reach ? reachTargets(g, p) : [];
     const opts = [];
     for (const t of g.map.list) {
       if (!t.land && !t.army && !window.Ships.launchFrom(g, p, t)) continue;   // water: only ships, and spots to launch one
@@ -259,6 +286,8 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
         } else if (t.owner === R.WILD) {
           if (starving.get(t.key) === p) continue;                                       // ours next turn anyway
           s = (9 + cutValue(g, p, t) * 2) * W.wild;                                      // cutting the wild off brings its land
+          s += reachValue(targets, t) * W.reach;                                        // a line of land toward a city
+          if (W.frontier) s += H.neighbours(g.map, t).filter((n) => window.Fog.view(g, p, n).state === "hidden").length * 1.5 * W.frontier;   // into the unknown
           if (W.expert && g.turn <= 10) s *= 1.3;                                        // Expert: land early pays for the whole game
         } else s = 12;
         s *= c;                                                                          // weigh by the dice odds

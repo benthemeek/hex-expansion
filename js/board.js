@@ -3,7 +3,7 @@ MODULE: board.js
 ROLE: Library (used by game.js on index.html)
 PURPOSE: Draws the hex map in a tilted, raised (2.5D) view, with each seat's big Cities / Army supply / Resources numbers in its corner of the empty space around the map: each hex is a little block whose height follows its terrain; land is green (paler for the wild, yellow-green for no-man's land) with a seat's land shown by a rim and side walls in its colour (Blue, Red, Orange, Purple), starving wild land by a dotted rim in the colour of the seat that will get it, hexes and cities the viewer has under a 50% dice chance against by a small white shield with "1 in N", and the viewer's own hexes and cities that the best enemy has under a 50% chance against by a shield in the viewer's colour, sea lanes (water a seat holds) tinted in its colour, a red skull and −1 on starving (cut-off) armies and ships, pictures for cities, armies, ships, landmarks and buildings, and (on a separate top layer, redrawn as the pointer moves) the hover/attack/defence rings, before an attack or siege, tiny dice in each side's colour for how many dice each rolls (yours on top, the defender's smaller below), what a click on the hovered hex would cost and your resources and army supply after it ("−1", "−2" for a ship, "−1 −⚔" when taking a hex also uses up one of your armies), and the last dice roll.
 INPUT: Board.draw(svg, game, {view(tile) -> Fog view, viewer (seat whose odds to show, or 0), starving (Map key -> seat)}); Board.overlay(svg, game, {hover, option, bank, supply (your totals, to show what's left after the click)}); Board.worldBox(game) -> [x, y, w, h] of the whole map.
-OUTPUT: window.Board = {draw (a Globe map is handed to globeboard.js), overlay, worldBox, spin(svg, dx, dy) (turn the globe by a drag of dx, dy map units), at(tile) -> {x, y, s} (flat map position), TILT, fx(svg, [{key, p}]) (animation of armies lost in a dice fight), spent(svg, key, seat, change in resources, change in army supply, resources left, supply left) (floating amounts after a click)}: fills the <svg> with <g id="base"> (one <g class="hex ..." data-key> per hex) and <g id="over">.
+OUTPUT: window.Board = {setSimple(on) / isSimple() (simple graphics, saved on this device), draw (a Globe map is handed to globeboard.js), overlay, worldBox, spin(svg, dx, dy) (turn the globe by a drag of dx, dy map units), at(tile) -> {x, y, s} (flat map position), TILT, fx(svg, [{key, p}]) (animation of armies lost in a dice fight), spent(svg, key, seat, change in resources, change in army supply, resources left, supply left) (floating amounts after a click)}: fills the <svg> with <g id="base"> (one <g class="hex ..." data-key> per hex) and <g id="over">.
 DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (window.Icons, the pictures), loaded first; colours from style.css.
 
 */
@@ -32,7 +32,18 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
   const pts = (list) => list.map(([x, y]) => x.toFixed(1) + "," + y.toFixed(1)).join(" ");
   const top = (cx, cy, s, e) => pts([0, 1, 2, 3, 4, 5].map((i) => corner(cx, cy, s, i, e)));
 
+  // Simple graphics (a setting on this device): flat hexes with no walls, plain grey for unexplored land, no beaches,
+  // clouds or waves, and lighter pictures (icons.js). Far fewer shapes, for slow devices.
+  let simple = false;
+  try { simple = localStorage.getItem("simpleGfx") === "on"; } catch (_) { /* no storage: off */ }
+  window.SIMPLE_GFX = simple;
+  function setSimple(on) {
+    simple = !!on; window.SIMPLE_GFX = simple; cache = null;
+    try { localStorage.setItem("simpleGfx", simple ? "on" : "off"); } catch (_) { /* this visit only */ }
+  }
+
   function heightOf(v) {
+    if (simple) return 0;
     if (v.state === "hidden") return HEIGHT.fog;
     if (!v.land) return HEIGHT.water;
     if (v.city) return HEIGHT.city;
@@ -45,6 +56,9 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
     if (v.state === "hidden") return "var(--cloud)";
     if (!v.land) return "var(--water)";
     if (!v.owner) return "var(--realm)";
+    // Simple graphics: a side's land is filled with its colour mixed into the green (no separate rim shape);
+    // land that is cut off gets the side's faded "cut" colour.
+    if (simple && R.isSeat(v.owner)) return `color-mix(in srgb, var(--p${v.owner}${v.supplied ? "" : "-cut"}) 62%, var(--grass))`;
     return `var(--${v.terrain === "plain" ? "grass" : v.terrain})`;
   }
 
@@ -71,6 +85,12 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
 
   function worldBox(g) {
     if (g.map.globe) return window.GlobeBoard.box(g, SIZE);
+    if (g.map.rect) {                     // a scenario map (a honeycomb rectangle): a box round its hexes, centred on 0,0
+      let mx = 0, my = 0;
+      for (const t of g.map.list) { const p = H.toPixel(t, SIZE); mx = Math.max(mx, Math.abs(p.x)); my = Math.max(my, Math.abs(p.y)); }
+      const w = 2 * mx + SIZE * 2 + 10, h = (2 * my + SIZE * 2) * TILT + HEIGHT.hill + 16;
+      return [-w / 2, -h / 2 - HEIGHT.hill / 2, w, h];
+    }
     const rad = g.map.radius;
     const w = SIZE * Math.sqrt(3) * (2 * rad + 1) + 10;
     const h = (SIZE * (3 * rad + 2)) * TILT + HEIGHT.hill + 16;
@@ -114,44 +134,103 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
     el("text", { x, y: y + 3.5, class: "shield-n" + (own ? " shield-n-own" : "") }, parent).textContent = n;
   }
 
+  // Redrawing: the first draw of a game (or after the board was cleared) builds every hex. After that only the hexes
+  // whose picture changed are rebuilt (their "signature" below differs), each put back in the same place so the
+  // drawing order (back rows first) stays right. This keeps clicks quick on big maps: one action changes a few hexes.
+  let cache = null;                        // {svg, id, sigs: Map key -> signature, groups: Map key -> <g>}
+
+  // Everything a hex's picture depends on, as one string: what the viewer sees of it, starving, its odds shield,
+  // and which neighbours are known water (beaches).
+  function sigOf(g, o, t, v, starving) {
+    const beachMask = v.land && v.state !== "hidden" ? H.neighbours(g.map, t).map((n) => (!n.land && o.view(n).state !== "hidden" ? 1 : 0)).join("") : "";
+    const sh = shieldOf(g, o, t, v);
+    const front = v.state === "hidden" && !g.map.globe ? frontHidden(g, o, t).map((b) => (b ? 1 : 0)).join("") : "";
+    return [front, v.state, v.land ? 1 : 0, v.owner, v.city ? 1 : 0, v.army || 0, v.ship || 0, v.supplied ? 1 : 0, v.terrain, v.building || "", v.ready ? 1 : 0,
+      t.owner, t.supplied ? 1 : 0, starving.has(t.key) ? "s" + starving.get(t.key) : "", sh ? sh.join(":") : "", beachMask, o.viewer || 0].join("|");
+  }
+
+  // For a cloud hex: are its lower-right and lower-left neighbours cloud too (same height, so they hide its walls)?
+  function frontHidden(g, o, t) {
+    const pix = H.toPixel(t, SIZE), res = [false, false];
+    for (const n of H.neighbours(g.map, t)) {
+      const q = H.toPixel(n, SIZE), i = ((Math.round(Math.atan2(q.y - pix.y, q.x - pix.x) * 180 / Math.PI / 60) % 6) + 6) % 6;
+      if ((i === 1 || i === 2) && o.view(n).state === "hidden") res[i - 1] = true;
+    }
+    return res;
+  }
+
+  function hexGroup(g, o, t, v, starving) {
+    const { x, y: y0 } = H.toPixel(t, SIZE);
+    const y = y0 * TILT, e = heightOf(v), s = SIZE - 1;
+    spots.set(t.key, { x, y, e, s });
+    const grp = el("g", { class: "hex " + v.state + (v.land ? " land" : " water"), "data-key": t.key });
+    const fill = topFill(v), side = sideFill(v);
+    const hidWalls = v.state === "hidden" ? frontHidden(g, o, t) : [false, false];   // cloud in front covers these walls
+    if (e > 0 && !(hidWalls[0] && hidWalls[1])) {
+      // Two visible side walls (lower right and lower left), shaded darker than the top.
+      const c = [0, 1, 2, 3].map((i) => corner(x, y, s, i, e)), b = [0, 1, 2, 3].map((i) => corner(x, y, s, i, 0));
+      if (!hidWalls[0]) el("polygon", { points: pts([c[1], c[2], b[2], b[1]]), class: "side-r", style: "fill:" + side }, grp);
+      if (!hidWalls[1]) el("polygon", { points: pts([c[2], c[3], b[3], b[2]]), class: "side-l", style: "fill:" + side }, grp);
+    }
+    el("polygon", { points: top(x, y, s, e), class: "top" + (v.land && v.owner === R.WILD ? " empty" : ""), style: "fill:" + fill }, grp);
+    if (v.state !== "hidden" && !v.land && R.isSeat(v.owner)) {           // a sea lane: water tinted in its seat's colour
+      el("polygon", { points: top(x, y, s, e), class: `lane lane-p${v.owner}` }, grp);
+    }
+    if (v.state !== "hidden" && R.isSeat(v.owner) && !(simple && v.land)) {
+      el("polygon", { points: top(x, y, s - 3, e), class: `rim rim-p${v.owner}` + (v.supplied ? "" : " rim-cut") }, grp);
+    }
+    if (v.state === "visible" && v.owner === R.WILD && starving.has(t.key)) {    // starving wild land
+      const to = starving.get(t.key);
+      el("polygon", { points: top(x, y, s - 3, e), class: "rim rim-dying " + (to ? `rim-p${to}` : "rim-open") }, grp);
+    }
+    if (v.land && v.state !== "hidden" && !simple) beach(grp, g, o, t, x, y, x0p(t), s, e);   // sand along the edges that touch known water
+    if (v.state === "memory" && !simple) el("polygon", { points: top(x, y, s, e), class: "mist" }, grp);   // explored, not in view: grey mist
+    content(grp, g, o, t, v, x, y - e, s);
+    return grp;
+  }
+
   function draw(svg, g, o) {
-    if (g.map.globe) { window.GlobeBoard.draw(svg, g, o, { el, content, corners, heightOf, topFill, sideFill, SIZE }); return; }
+    if (g.map.globe) { cache = null; svg.classList.add("on-globe"); svg.classList.toggle("simple", simple); window.GlobeBoard.draw(svg, g, o, { el, content, corners, heightOf, topFill, sideFill, sigOf, SIZE }); return; }
     if (window.GlobeBoard) window.GlobeBoard.active = false;
+    svg.classList.remove("on-globe");
+    const starving = o.starving || new Map();
+    const id = `${g.seed}/${g.size}/${g.map.list.length}/${g.startedAt}/${simple ? "s" : "f"}`;
+    svg.classList.toggle("simple", simple);
+    const base0 = svg.querySelector(":scope > #base");
+    if (cache && cache.svg === svg && cache.id === id && base0 && base0.isConnected) {
+      // Only the hexes that changed. Leftover effect layers (lost-army animations) are cleared like a full redraw would.
+      for (const ch of [...svg.children]) if (ch.id !== "base" && ch.id !== "over") ch.remove();
+      for (const t of g.map.list) {
+        const v = o.view(t), sig = sigOf(g, o, t, v, starving);
+        if (cache.sigs.get(t.key) === sig) continue;
+        const grp = hexGroup(g, o, t, v, starving), old = cache.groups.get(t.key);
+        if (old && old.parentNode) old.parentNode.replaceChild(grp, old); else base0.appendChild(grp);
+        cache.sigs.set(t.key, sig); cache.groups.set(t.key, grp);
+      }
+      return;
+    }
     svg.textContent = "";
     const base = el("g", { id: "base" }, svg);
     el("g", { id: "over" }, svg);
     spots = new Map();
+    cache = { svg, id, sigs: new Map(), groups: new Map() };
     // (the corner scoreboards are floating boxes now: seaticons.js)
-    const starving = o.starving || new Map();
     // Back rows first, so nearer (lower) hexes overlap the ones behind them.
     const order = g.map.list.slice().sort((a, b) => a.r - b.r || a.q - b.q);
     for (const t of order) {
-      const v = o.view(t);
-      const { x, y: y0 } = H.toPixel(t, SIZE);
-      const y = y0 * TILT, e = heightOf(v), s = SIZE - 1;
-      spots.set(t.key, { x, y, e, s });
-      const grp = el("g", { class: "hex " + v.state + (v.land ? " land" : " water"), "data-key": t.key }, base);
-      const fill = topFill(v), side = sideFill(v);
-      if (e > 0) {
-        // Two visible side walls (lower right and lower left), shaded darker than the top.
-        const c = [0, 1, 2, 3].map((i) => corner(x, y, s, i, e)), b = [0, 1, 2, 3].map((i) => corner(x, y, s, i, 0));
-        el("polygon", { points: pts([c[1], c[2], b[2], b[1]]), class: "side-r", style: "fill:" + side }, grp);
-        el("polygon", { points: pts([c[2], c[3], b[3], b[2]]), class: "side-l", style: "fill:" + side }, grp);
+      const v = o.view(t), grp = hexGroup(g, o, t, v, starving);
+      base.appendChild(grp);
+      cache.sigs.set(t.key, sigOf(g, o, t, v, starving)); cache.groups.set(t.key, grp);
+    }
+    // Scenario maps: country names written large and faint across the land, above the hexes (they stay put as the war moves).
+    if (g.map.labels && g.map.labels.length) {
+      const lg = el("g", { class: "maplabels" }, base);
+      for (const L of g.map.labels) {
+        const t = g.map.tiles.get(L.key);
+        if (!t) continue;
+        const p = H.toPixel(t, SIZE);
+        el("text", { x: p.x, y: p.y * TILT - HEIGHT.hill * 0.4, class: `maplabel ${L.big ? "big" : ""} ${L.seat ? "ml-p" + L.seat : ""}` }, lg).textContent = L.name;
       }
-      el("polygon", { points: top(x, y, s, e), class: "top" + (v.land && v.owner === R.WILD ? " empty" : ""), style: "fill:" + fill }, grp);
-      if (v.state !== "hidden" && !v.land && R.isSeat(v.owner)) {           // a sea lane: water tinted in its seat's colour
-        el("polygon", { points: top(x, y, s, e), class: `lane lane-p${v.owner}` }, grp);
-      }
-      if (v.state !== "hidden" && R.isSeat(v.owner)) {
-        el("polygon", { points: top(x, y, s - 3, e), class: `rim rim-p${v.owner}` + (v.supplied ? "" : " rim-cut") }, grp);
-      }
-      if (v.state === "visible" && v.owner === R.WILD && starving.has(t.key)) {    // starving wild land
-        const to = starving.get(t.key);
-        el("polygon", { points: top(x, y, s - 3, e), class: "rim rim-dying " + (to ? `rim-p${to}` : "rim-open") }, grp);
-      }
-      if (v.land && v.state !== "hidden") beach(grp, g, o, t, x, y, x0p(t), s, e);   // sand along the edges that touch known water
-      if (v.state === "memory") el("polygon", { points: top(x, y, s, e), class: "mist" }, grp);   // explored, not in view: grey mist
-      content(grp, g, o, t, v, x, y - e, s);
     }
   }
 
@@ -161,13 +240,15 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
     mark = mark || grp;                  // markers (moat, skull, !, shields) go here: the globe keeps them upright while pictures lean
     // Pictures: terrain, building, city, army. With an army present the others shift left to make room.
     const shift = v.army ? -6 : 0;
+    if (v.state === "hidden" && simple) return;   // simple graphics: unexplored is just a grey hex
     if (v.state === "hidden") {             // unexplored: big soft puffs that run into the neighbours' to make one rolling cloud bank
       const k = (t.q * 13 + t.r * 7) % 5, j = (t.q * 5 + t.r * 11) % 3;
-      el("ellipse", { class: "cloudpuff", cx: (x + (k - 2) * s * 0.12).toFixed(1), cy: (cy - s * 0.05).toFixed(1), rx: (s * (0.78 + j * 0.08)).toFixed(1), ry: (s * 0.42).toFixed(1) }, grp);
-      el("ellipse", { class: "cloudpuff hi", cx: (x + (2 - k) * s * 0.1).toFixed(1), cy: (cy - s * 0.22).toFixed(1), rx: (s * 0.46).toFixed(1), ry: (s * 0.28).toFixed(1) }, grp);
+      const delay = `animation-delay:-${(k * 2.3 + j * 1.7).toFixed(1)}s`;   // globe: each puff drifts out of step with its neighbours
+      // One puff per hex (lighter to draw); every other hex's puff is the brighter kind, so the bank still looks layered.
+      el("ellipse", { class: "cloudpuff" + ((t.q + t.r) % 2 ? " hi" : ""), style: delay, cx: (x + (k - 2) * s * 0.12).toFixed(1), cy: (cy - s * 0.12).toFixed(1), rx: (s * (0.8 + j * 0.08)).toFixed(1), ry: (s * 0.44).toFixed(1) }, grp);
       return;
     }
-    if (v.state !== "hidden" && !v.land && (t.q * 7 + t.r * 3) % 4 === 0) Icons.draw("waves", grp, x, cy);
+    if (v.state !== "hidden" && !v.land && !simple && (t.q * 7 + t.r * 3) % 4 === 0) Icons.draw("waves", grp, x, cy);
     if (v.state !== "hidden" && v.land && !v.city) {
       if (v.terrain !== "plain") Icons.draw(v.terrain, grp, x + shift - (v.building ? 5 : 0), cy);
       if (v.building) Icons.draw(v.building, grp, x + (v.terrain === "plain" ? shift : 8), cy + (v.terrain === "plain" ? 0 : 3), { faded: !v.ready });
@@ -177,6 +258,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
       el("text", { x: x - s * 0.62, y: cy + s * 0.5, class: "moat-n" }, mark).textContent = "+1";
     }
     if (v.city) Icons.draw("city", grp, x + shift, cy, { dock: t.shore.length > 0, home: !!t.home, side: "p" + (v.owner || 0) });
+    if (v.city && t.name) el("text", { x: x + shift, y: cy + 15, class: "citylabel" }, mark).textContent = t.name;   // scenario cities are named
     if (v.army && !v.land && v.ship) Icons.draw("ship", grp, x, cy, { side: "p" + v.ship });
     else if (v.army) Icons.draw("army", grp, x + (v.city || v.terrain !== "plain" || v.building ? 8 : 0), cy + 2, { side: "p" + t.owner });
     if (v.state === "visible" && R.isSeat(t.owner) && !t.supplied) {
@@ -185,13 +267,18 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
         el("text", { x: x + 13, y: cy - 8, class: "skull-n" }, mark).textContent = "−1";
       } else el("text", { x: x + 13, y: cy - 6, class: "cutmark" }, mark).textContent = "!";
     }
-    // Odds marker: hexes and cities the viewer could attack with under a 50% chance.
+    // Odds shield: a hex the viewer could attack at under 50%, or the viewer's own hex that another side could.
+    const sh = shieldOf(g, o, t, v);
+    if (sh) shield(mark, x - 13, cy - 5, sh[0], sh[1] || undefined);
+  }
+
+  // The odds shield for hex t: [1-in-N, owner seat for your own hexes (0 for others)], or null for none.
+  function shieldOf(g, o, t, v) {
     const oneIn = (c) => Math.min(9, Math.round(1 / Math.max(c, 0.01)));
     if (o.viewer && v.state === "visible" && v.land && t.owner !== o.viewer) {
       const c = R.odds(g, o.viewer, t);
-      if (c !== null && c < 0.5) shield(mark, x - 13, cy - 5, oneIn(c));
+      return c !== null && c < 0.5 ? [oneIn(c), 0] : null;
     }
-    // The viewer's own hexes and cities: the best odds any other seat has against them right now.
     if (o.viewer && t.owner === o.viewer && v.land) {
       let best = null;
       for (const e of g.order) {
@@ -199,8 +286,9 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
         const c = R.odds(g, e, t);
         if (c !== null && (best === null || c > best)) best = c;
       }
-      if (best !== null && best < 0.5) shield(mark, x - 13, cy - 5, oneIn(best), o.viewer);
+      return best !== null && best < 0.5 ? [oneIn(best), o.viewer] : null;
     }
+    return null;
   }
 
   // Top layer: hover ring, gold rings on your helping armies, red rings on defending armies, last dice roll.
@@ -222,7 +310,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
       const cost = opt.cost || (opt.kind === "build" ? window.Buildings.TYPES[opt.building].cost : opt.kind === "bomb" ? R.SETTINGS.bombCost : 1);
       // What you have, in your colour, and what the click takes, in red: "💰 7 −1   ⚔ 8 −1". Faded when you can't.
       if (o.bank !== undefined && !o.menu) {          // (the hex menu layout shows these in the menu instead)
-        const army = opt.kind === "place" ? -1 : opt.kind === "pickup" ? 1 : opt.kind === "attack" || opt.kind === "siege" ? (opt.info && opt.info.sink ? 0 : -1) : 0;
+        const army = opt.kind === "place" ? -1 : opt.kind === "pickup" ? 1 : opt.kind === "attack" || opt.kind === "siege" ? (opt.info && opt.info.sink || opt.noArmy ? 0 : -1) : 0;
         amounts(over, hp.x + 14, hp.y - hp.e - 10, g.current, [["💰", o.bank, -cost], ["⚔", o.supply, army]], "amounts" + (opt.ok ? "" : " no"));
       }
       if ((opt.kind === "attack" || opt.kind === "siege") && opt.info && !o.menu) {
@@ -297,5 +385,5 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
   // Globe only: turn the ball by (ax, ay) radians and redraw it from what the last full draw made (fast, for dragging).
   function spin(svg, dx, dy) { if (window.GlobeBoard && window.GlobeBoard.active) window.GlobeBoard.spin(svg, dx, dy); }
 
-  window.Board = { draw, overlay, worldBox, at, TILT, fx, spent, spin };
+  window.Board = { draw, overlay, worldBox, at, TILT, fx, spent, spin, setSimple, isSimple: () => simple };
 })();

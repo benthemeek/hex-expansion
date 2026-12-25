@@ -19,12 +19,13 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     ruinsIncome: 1,     // +this for held, supplied fort ruins
     shipCost: 2,        // placing a ship on water next to your working harbour or coastal city
     bombCost: 10,       // a bomb: kills one enemy army you can see, anywhere on the map
-    capCity: 4,         // army cap: each city supports 4 armies on the map (ships count),
+    capCity: 2,         // army cap: each city supports 2 armies on the map (ships count),
     capFarm: 1,         // each working farm 1,
     capLand: 20,        // and every 20 hexes of land 1
     landPerArmy: 20,    // new armies each turn = 1 per city + supplied land / this + 1 per barracks
     landDefence: 0,     // base defence of supplied land
     terrainDefence: { hill: 1, forest: 1 },   // extra defence of held hills and forests
+    takeKeepsArmy: true, // taking a land hex: the army from your supply stands on it (instead of being used up); a city taken costs no army
     downhillDice: 1,    // +1 attack die when a supplied hill you hold touches the target and the target is not a hill
     cityHits: 2,        // a seat's city defends with 2 dice, +1 per defending army, held hill and held fort ruins around it
     moatHits: 1,        // +1 die for a city touching water when attacked from land
@@ -41,21 +42,28 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     large: { name: "Large", radius: 18, globe: 10, cities: 5, wild: 5, turns: 100 },    // (252 / 492 / 1002 tiles)
   };
   const NAMES = { 0: "No-man's land", 1: "Blue", 2: "Red", 3: "Orange", 4: "Purple", 5: "the wild" };
+  const NAMES0 = Object.assign({}, NAMES);        // the usual names; a historical scenario renames the sides (France, Britain, ...)
   const isSeat = (o) => o >= 1 && o <= 4;
 
   function newGame(seed, opts = {}) {
+    const sc = opts.scenario && window.Scenarios ? window.Scenarios.get(opts.scenario) : null;   // a historical scenario (scenarios.js)
+    Object.assign(NAMES, NAMES0, sc ? sc.sides : {});
+    if (sc) opts = Object.assign({}, opts, { size: "large", shape: "flat", layout: "mirror", turnLimit: opts.turnLimit > 0 ? opts.turnLimit : sc.turns });
     const size = SIZES[opts.size] ? opts.size : "medium", Z = SIZES[size];
     const seats = Object.assign({ 1: "human", 2: "computer", 3: "off", 4: "off" }, opts.seats);
     let order = [1, 2, 3, 4].filter((p) => seats[p] && seats[p] !== "off");
     if (order.length < 2) { order = [1, 2]; seats[1] = seats[1] === "off" ? "computer" : seats[1]; seats[2] = seats[2] === "off" ? "computer" : seats[2]; }
     const shape = opts.shape === "globe" ? "globe" : "flat";
-    const map = H.makeMap(seed, { radius: Z.radius, cities: Z.cities, wild: Z.wild, globe: shape === "globe" ? Z.globe : 0, seats: order });
+    const layout = opts.layout === "random" && shape === "flat" ? "random" : "mirror";   // flat maps: mirrored quarters, or random quarters
+    const map = sc ? window.Scenarios.makeMap(sc.id)
+      : H.makeMap(seed, { radius: Z.radius, cities: Z.cities, wild: Z.wild, globe: shape === "globe" ? Z.globe : 0, seats: order, layout });
     // Seats that are off leave their cities to the wild; all unclaimed land is the wild's.
     for (const t of map.list) if (t.land && (!t.owner || !order.includes(t.owner))) t.owner = WILD;
-    const g = { seed, size, shape, fogOff: !!opts.fogOff, fov: !!opts.fov, seats, order, out: {}, map, turn: 1, current: order[0], winner: 0, log: [], players: {}, lastRoll: null,
+    const g = { seed, size, shape, layout, scenario: sc ? sc.id : "", fogOff: !!opts.fogOff, fov: !!opts.fov, seats, order, out: {}, map, turn: 1, current: order[0], winner: 0, log: [], players: {}, lastRoll: null,
       startedAt: Date.now(), history: [],   // when the game began (game clock) and each turn's numbers per side (end-of-game charts, Turns.record)
       turnLimit: opts.turnLimit > 0 ? opts.turnLimit : 0 };
     order.forEach((p, i) => { g.players[p] = { bank: Math.round(SETTINGS.lateBonus * i / (order.length - 1)), gained: 0, supply: 0 }; });
+    if (sc && sc.start) for (const p of order) if (sc.start[p]) { g.players[p].bank += sc.start[p].bank || 0; g.players[p].supply += sc.start[p].supply || 0; }   // scenario head starts
     updateSupply(g);
     for (const t of map.list) if (t.owner === WILD && !t.supplied) { t.owner = 0; t.cut = 0; }   // wild land no wild city feeds is open land
     enclose(g);
@@ -101,8 +109,9 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     const farms = B.count(g, p, "farm"), barracks = B.count(g, p, "barracks");
     const income = SETTINGS.baseIncome + cities * SETTINGS.cityIncome + homes * SETTINGS.homeBonus
       + farms * SETTINGS.farmIncome + ruins * SETTINGS.ruinsIncome;
-    const armyIncome = cities * SETTINGS.cityArmies + Math.floor(supplied / SETTINGS.landPerArmy) + barracks * SETTINGS.barracksArmies;
-    const cap = cities * SETTINGS.capCity + farms * SETTINGS.capFarm + Math.floor(land / SETTINGS.capLand);
+    const byLand = !g.scenario;                                 // historical scenarios: land gives no armies (vast Russia would swamp everyone)
+    const armyIncome = cities * SETTINGS.cityArmies + (byLand ? Math.floor(supplied / SETTINGS.landPerArmy) : 0) + barracks * SETTINGS.barracksArmies;
+    const cap = cities * SETTINGS.capCity + farms * SETTINGS.capFarm + (byLand ? Math.floor(land / SETTINGS.capLand) : 0);
     return { land, supplied, cities, homes, armies, farms, barracks, ruins, income, armyIncome, cap };
   }
 
@@ -259,6 +268,9 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
   // What taking hex t costs on top of the roll's 1 resource: one army on land beside it, or 1 more resource from a ship.
   // Taking a hex costs 1 resource and 1 army from your army supply (new armies are added each turn).
   const TAKE = { text: "1 + 1 army from your supply", label: "−1 −⚔" };
+  const keeps = () => SETTINGS.takeKeepsArmy;
+  const TAKE_TEXT = () => keeps() ? "1 + 1 army from your supply, which then stands on the hex" : TAKE.text;
+  const CITY_TEXT = () => keeps() ? "1 (no army used: armies can't stand on cities)" : TAKE.text;
   const pct = (c) => `${Math.round(c * 100)}%` + (c < 0.5 ? ` (about 1 in ${Math.min(9, Math.round(1 / Math.max(c, 0.01)))})` : "");
 
   // What a click by seat p on hex t would do: {kind: "place"|"pickup"|"attack"|"siege"|"build"|null, ok, text, info}.
@@ -287,7 +299,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
       if (!t.supplied) return { kind: null, ok: false, text: "Cut off! Reconnect this hex to a city or lose it." };
       const s = stats(g, p);
       if (g.players[p].supply < 1) return { kind: "place", ok: false, text: `No armies left in your supply (you get ${s.armyIncome} more next turn). Pick one up, or wait for next turn.` };
-      if (s.armies >= s.cap) return { kind: "place", ok: false, text: `Army cap reached: ${s.armies} of ${s.cap} armies on the map (4 per city, 1 per farm, 1 per 20 hexes). Take cities, build farms, or pick an army up to move it.` };
+      if (s.armies >= s.cap) return { kind: "place", ok: false, text: `Army cap reached: ${s.armies} of ${s.cap} armies on the map (${SETTINGS.capCity} per city, ${SETTINGS.capFarm} per farm, 1 per 20 hexes). Take cities, build farms, or pick an army up to move it.` };
       return { kind: "place", ok: bank >= 1, text: `Place an army${tt}: cost 1${broke}. Armies on the map: ${s.armies} of ${s.cap}.` };
     }
     const a = attackInfo(g, p, t);
@@ -303,9 +315,9 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
       const loss = a.attackers.length ? " Lose the roll and you lose one of your armies beside it." : "";   // wild cities roll 1 die: one pair
       const none = supply < 1 ? " No armies left in your supply this turn." : "";
       const text = !armed ? `${whose}: defends with ${need} dice${parts.length ? ` (${parts.join(" + ")})` : ""}. You need one of your armies or ships next to it to attack.`
-        : !isSeat(t.owner) ? `${whose}! Attack it${sea}: ${dice}. Cost ${TAKE.text}${broke}.${none}${loss} Wild land it no longer feeds starves, then becomes yours.`
-          : `${whose}: ${dice}. Cost 1, plus 1 army from your supply if it falls${broke}.${none} Each pair of dice you lose costs you an army beside it; each you win kills one of its defenders; take it and the rest flee.`;
-      return { kind: "siege", ok: armed && bank >= 1 && supply >= 1, info: a, need, chance, text, label: armed ? TAKE.label : "" };
+        : !isSeat(t.owner) ? `${whose}! Attack it${sea}: ${dice}. Cost ${CITY_TEXT()}${broke}.${keeps() ? "" : none}${loss} Wild land it no longer feeds starves, then becomes yours.`
+          : `${whose}: ${dice}. Cost ${keeps() ? CITY_TEXT() : "1, plus 1 army from your supply if it falls"}${broke}.${keeps() ? "" : none} Each pair of dice you lose costs you an army beside it; each you win kills one of its defenders; take it and the rest flee.`;
+      return { kind: "siege", ok: armed && bank >= 1 && (keeps() || supply >= 1), info: a, need, chance, text, label: armed ? (keeps() ? "−1" : TAKE.label) : "", noArmy: keeps() };
     }
     const what = (isSeat(t.owner) ? `${NAMES[t.owner]}'s land` : t.owner === WILD ? (t.cut ? "starving wild land" : "wild land") : "no-man's land") + tt;
     if (!a) return { kind: null, ok: false, text: `${what[0].toUpperCase() + what.slice(1)}: not next to your supplied land or one of your supplied ships.` };
@@ -314,7 +326,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     const shipNext = H.neighbours(g.map, t).some((n) => S.mine(n, p) && n.supplied);
     const starve = !a.bySea ? "" : shipNext ? " Your ship beside it keeps it supplied (you can place armies on it)." : " No ship of yours beside it: the landing starves at the end of your turn unless joined to one of your cities.";
     const none = g.players[p].supply < 1 ? " No armies left in your supply this turn." : "";
-    return { kind: "attack", ok: bank >= 1 && g.players[p].supply >= 1, info: a, label: TAKE.label, text: `Attack ${what}${sea}: ${odds}. Cost 1, plus 1 army from your supply if you take it${broke}.${none}${starve}` };
+    return { kind: "attack", ok: bank >= 1 && g.players[p].supply >= 1, info: a, label: TAKE.label, text: `Attack ${what}${sea}: ${odds}. Cost ${t.land ? (keeps() ? "1, plus 1 army from your supply, which stands on the hex if you take it" : "1, plus 1 army from your supply if you take it") : "1, plus 1 army from your supply if you take it"}${broke}.${none}${starve}` };
   }
 
   // Take hex t for seat p. fresh = turns it may survive if it ends a turn not joined to a city:
@@ -324,7 +336,10 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
       : Math.max(1, ...H.neighbours(g.map, t).filter((n) => n.owner === p).map((n) => n.fresh));
     give(t, p);
     t.fresh = grace;
-    g.players[p].supply = Math.max(0, g.players[p].supply - 1);    // taking a hex spends one army from your supply
+    if (SETTINGS.takeKeepsArmy) {
+      // The army that took the hex stays on it (armies can't stand on cities, so a city taken costs no army).
+      if (!t.city) { g.players[p].supply = Math.max(0, g.players[p].supply - 1); t.army = 1; }
+    } else g.players[p].supply = Math.max(0, g.players[p].supply - 1);    // old rule: taking a hex used up one army from your supply
   }
 
   // "6 vs 5, 3 vs 4" for the pairs of the last roll; ", losing 1 army (Red 1)" style notes of armies lost.

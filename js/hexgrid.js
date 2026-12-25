@@ -55,6 +55,7 @@ DEPENDENCIES: none (plain browser JavaScript).
 
   function makeMap(seed, opts) {
     if (opts.globe) return window.GlobeMap.make(seed, opts);      // the Globe map shape (globemap.js)
+    if (opts.layout === "random" && window.RandomMap) return window.RandomMap.make(seed, opts);   // random quarters, no symmetry (randommap.js)
     const rand = rng(seed);
     const lakes = rand() < 0.5;                     // map type is chosen once, so failed tries don't favour one type
     for (let attempt = 0; attempt < 60; attempt++) {

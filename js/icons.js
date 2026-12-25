@@ -52,6 +52,13 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
 
   const DRAW = {
     city(g, x, y, o) {
+      if (window.SIMPLE_GFX) {                             // simple graphics: a keep (trapezoid) behind a single wall with a door
+        const m = o.home ? "gold" : "stone";
+        el("polygon", { points: P([[x - 6, y + 1], [x - 4.5, y - 11], [x + 4.5, y - 11], [x + 6, y + 1]]), class: m }, g);
+        el("rect", { x: x - 11, y: y - 1, width: 22, height: 8, class: m }, g);
+        el("path", { d: `M${x - 2.4},${y + 7} v-3.4 a2.4,2.4 0 0 1 4.8,0 v3.4 Z`, class: "gate" }, g);
+        return;
+      }
       if (o.dock) {                                         // port city: a little wooden dock in front
         box(g, x + 5, y + 9, 14, 1.5, 6, "wood");
         for (const dx of [-1, 5, 11]) box(g, x + dx, y + 10.5, 1.6, 3, 1.5, "wood");
@@ -72,6 +79,11 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
       }
     },
     army(g, x, y, o) {
+      if (window.SIMPLE_GFX) {                             // simple graphics: a disc in the side's colour with a white chevron
+        el("circle", { cx: x, cy: y - 2, r: 7, class: "army army-" + o.side + " simple-unit" }, g);
+        el("path", { d: `M${x - 3.5},${y} l3.5,-3.5 l3.5,3.5`, class: "chevron" }, g);
+        return;
+      }
       const rx = 8, ry = 3.2, h = 9, c = "army army-" + o.side;
       el("ellipse", { cx: x, cy: y + 4, rx: rx + 2, ry: ry + 1, class: "shadow" }, g);
       el("path", { d: `M${x - rx},${y + 3} V${y + 3 - h} A${rx},${ry} 0 0 0 ${x + rx},${y + 3 - h} V${y + 3} A${rx},${ry} 0 0 1 ${x - rx},${y + 3} Z`, class: c + " dark" }, g);
@@ -79,6 +91,11 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
       el("path", { d: `M${x - 4},${y - 1} l4,-3 l4,3`, class: "chevron" }, g);
     },
     ship(g, x, y, o) {                                     // a small boat: wooden hull, mast, sail in the seat's colour
+      if (window.SIMPLE_GFX) {                             // simple graphics: a hull and one sail in the side's colour
+        el("path", { d: `M${x - 11},${y + 1} H${x + 11} L${x + 7},${y + 6} H${x - 7} Z`, class: "hull" }, g);
+        el("polygon", { points: P([[x - 1, y - 14], [x + 8, y - 1], [x - 7, y - 1]]), class: "army army-" + o.side + " simple-unit" }, g);
+        return;
+      }
       el("ellipse", { cx: x, cy: y + 6, rx: 12, ry: 3, class: "shadow" }, g);
       el("path", { d: `M${x - 11},${y + 1} H${x + 11} L${x + 7},${y + 6} H${x - 7} Z`, class: "hull" }, g);
       el("path", { d: `M${x},${y + 1} V${y - 15}`, class: "mast" }, g);
@@ -86,10 +103,12 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
       el("path", { d: `M${x - 1},${y - 12} L${x - 7},${y - 2} H${x - 1} Z`, class: "army army-" + o.side + " dark" }, g);
     },
     hill(g, x, y) {                                        // snow-capped grey mountains
+      if (window.SIMPLE_GFX) { peak(g, x, y + 4, 18, 15, "rock"); return; }   // simple graphics: one plain peak
       mountain(g, x - 5, y + 4, 17, 15);
       mountain(g, x + 6, y + 5, 14, 11);
     },
     forest(g, x, y) {                                      // pine trees: a trunk and three stacked, narrowing tiers
+      if (window.SIMPLE_GFX) { peak(g, x, y + 4, 12, 13, "tree"); return; }   // simple graphics: one plain tree
       for (const [dx, dy, k] of [[-7, -1, 0.85], [7, 0, 0.9], [0, 5, 1]]) {
         const bx = x + dx, by = y + dy;
         el("path", { d: `M${bx},${by - 1} v4`, class: "trunk" }, g);
@@ -97,6 +116,11 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
       }
     },
     ruins(g, x, y) {
+      if (window.SIMPLE_GFX) {                             // simple graphics: two broken grey pillars
+        el("rect", { x: x - 8, y: y - 8, width: 5, height: 12, class: "ruin" }, g);
+        el("rect", { x: x + 2, y: y - 3, width: 6, height: 7, class: "ruin" }, g);
+        return;
+      }
       box(g, x - 7, y + 3, 5, 8, 3, "ruin");
       box(g, x + 1, y + 4, 4, 4, 3, "ruin");
       box(g, x + 8, y + 2, 4, 6, 3, "ruin");
@@ -106,23 +130,44 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
       el("path", { d: `M${x - 10},${y - 2} q3,-3 6,0 t6,0 M${x - 2},${y + 4} q3,-3 6,0 t6,0`, class: "wave" }, g);
     },
     farm(g, x, y) {
+      if (window.SIMPLE_GFX) {                             // simple graphics: just three yellow furrows
+        el("path", { d: `M${x - 10},${y - 3} H${x + 10} M${x - 11},${y + 1} H${x + 11} M${x - 10},${y + 5} H${x + 10}`, class: "farm" }, g);
+        return;
+      }
       let d = "";
       for (let i = -2; i <= 2; i++) d += `M${x - 12 + Math.abs(i) * 2.5},${y + i * 2.6} H${x + 12 - Math.abs(i) * 2.5} `;
       el("path", { d, class: "farm" }, g);
       box(g, x + 8, y - 3, 4, 4, 3, "barn");
     },
     barracks(g, x, y) {
+      if (window.SIMPLE_GFX) {                             // simple graphics: a brown tent with a black doorway
+        el("polygon", { points: P([[x - 10, y + 5], [x, y - 10], [x + 10, y + 5]]), class: "wood" }, g);
+        el("polygon", { points: P([[x - 3, y + 5], [x, y - 2], [x + 3, y + 5]]), class: "gate" }, g);
+        return;
+      }
       box(g, x, y + 3, 16, 6, 6, "wood");
       el("polygon", { points: P([[x - 8, y - 3], [x + 8, y - 3], [x + 11.6, y - 6.3], [x - 4.4, y - 6.3]]), class: "roof" }, g);
       el("path", { d: `M${x - 6},${y - 5} V${y - 14} l6,2 l-6,2`, class: "flag" }, g);
     },
     harbour(g, x, y) {
+      if (window.SIMPLE_GFX) {                             // simple graphics: a brown building, a black door and an anchor sign
+        el("rect", { x: x - 8, y: y - 8, width: 16, height: 13, class: "wood" }, g);
+        el("rect", { x: x - 6, y: y - 1, width: 4, height: 6, class: "gate" }, g);
+        el("path", { d: `M${x + 3},${y - 6} v7 M${x + 0.8},${y - 4} h4.4 M${x + 0.2},${y - 1.5} q2.8,3.4 5.6,0`, class: "anchor" }, g);
+        return;
+      }
       box(g, x - 3, y + 5, 16, 2, 6, "wood");                // pier
       box(g, x - 9, y + 5, 2, 5, 2, "wood");
       box(g, x + 3, y + 5, 2, 5, 2, "wood");
       el("path", { d: `M${x + 6},${y - 11} v12 M${x + 2},${y - 7} h8 M${x},${y - 3} q6,7 12,0`, class: "anchor" }, g);
     },
     tower(g, x, y) {
+      if (window.SIMPLE_GFX) {                             // simple graphics: a tall stone block, a black door and a small black window
+        el("rect", { x: x - 4, y: y - 16, width: 8, height: 21, class: "stone" }, g);
+        el("rect", { x: x - 1.6, y: y + 0.5, width: 3.2, height: 4.5, class: "gate" }, g);
+        el("rect", { x: x - 1.2, y: y - 13, width: 2.4, height: 2.6, class: "gate" }, g);
+        return;
+      }
       box(g, x, y + 3, 6, 15, 4, "stone");
       box(g, x, y - 12, 9, 3, 5, "stone");
       el("path", { d: `M${x},${y - 17} V${y - 21} l5,1.5 l-5,1.5`, class: "flag" }, g);
