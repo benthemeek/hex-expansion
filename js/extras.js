@@ -55,10 +55,16 @@ DEPENDENCIES: rules.js (window.Rules), net.js (window.Net, online games only), l
     const mine = o.info.attack, theirs = t.city ? R.cityNeed(g, t, o.info.bySea) : o.info.defence;
     const one = (cls) => `<span class="die mini ${cls}">${face(6)}</span>`;
     const row = (n, cls) => (n > 8 ? one(cls).repeat(8) + `<i>+${n - 8}</i>` : one(cls).repeat(n));
+    const moat = t.city && R.isSeat(t.owner) && t.shore.length > 0 && !o.info.bySea && R.SETTINGS.moatHits > 0;   // attacked from land
+    const hills = t.city && R.isSeat(t.owner) ? window.Hex.neighbours(g.map, t).filter((n) => n.land && n.terrain === "hill" && n.owner === t.owner && n.supplied).length : 0;
+    // A held, supplied forest or hill defending itself: one of its dice is drawn as a special terrain die.
+    const terr = !t.city && t.owner && t.supplied && (R.SETTINGS.terrainDefence[t.terrain] || 0) > 0 ? t.terrain : "";
+    const special = terr ? `<span class="die mini tdie tdie-${terr}" title="${terr === "forest" ? "Forest" : "Hill"}: +1 defence die">${terr === "forest" ? "🌲" : "⛰"}</span>` : "";
     if (!theirs) return `<div class="hm-dice"><div class="hm-odds">✔ Sure win: nothing defends it</div></div>`;
     const c = R.winChance(mine, theirs), pct = Math.round(c * 100);
-    return `<div class="hm-dice"><div class="hm-drow"><span class="hm-dn">${mine}</span>${row(mine, "p" + g.current)}</div>`
-      + `<div class="hm-drow"><span class="hm-dn">${theirs}</span>${row(theirs, sideOf(t.owner))}</div>`
+    return `<div class="hm-dice"><div class="hm-drow"><span class="hm-dn">${mine}</span>${row(mine, "p" + g.current)}${o.info.downhill ? `<i title="Attacking downhill: +1 die">⛰+1</i>` : ""}</div>`
+      + `<div class="hm-drow"><span class="hm-dn">${theirs}</span>${row(theirs - (terr ? 1 : 0), sideOf(t.owner))}${terr ? special : ""}`
+      + `${hills ? `<i title="Hills its owner holds around the city: +1 die each">⛰+${hills}</i>` : ""}${moat ? `<i title="Moat: a city touching water rolls +1 die when attacked from land">🌊+1</i>` : ""}</div>`
       + `<div class="hm-odds${c < 0.5 ? " low" : ""}">${pct}% to win a roll</div></div>`;
   }
 

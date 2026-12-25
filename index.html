@@ -13,7 +13,7 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Hex Expansion</title>
-  <link rel="stylesheet" href="style.css?v=76">
+  <link rel="stylesheet" href="style.css?v=88">
 </head>
 <body>
   <header>
@@ -106,7 +106,7 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
           <li><b>Colours:</b> land is green (paler when nobody owns it); a rim and sides in a side's colour show who owns it; the wild's land is paler with brown sides. Water is dark with waves. Cities with a wooden dock touch water (moat: +1 defence die when attacked from land).</li>
           <li><b>Click your own hex</b> to place an army, or click an army to pick it up. Armies can't stand on cities. Placing takes an army from your supply, picking one up puts it back. Cities, land and barracks bring new armies each turn.</li>
           <li><b>Click a hex next to your land</b> to attack it. Attack = 1 + your armies touching it. Defence = an army on it + the owner's armies touching it + 1 on a hill or forest. Undefended land (defence 0) always falls. Otherwise it's <b>dice</b>: you roll one die per attack point, they roll one per defence point. Both sides' dice are sorted and the <b>top two are compared in pairs</b> (highest against highest, second against second; just one pair if either side has a single die). A tie goes to the defender. <b>Each pair lost costs that side an army</b> beside the hex. You take the hex only by winning every pair compared; one pair each is a draw where both sides lose an army. Every roll costs 1. Hexes where your chance is under 50% show a small <b>shield</b> with a number: about a 1 in that many chance.</li>
-          <li><b>Cities are attacked with dice too</b>, 1 per try. A city rolls 2 dice + 1 per defending army around it + 1 per hill touching it (+ fort ruins, + moat: a city touching water, shown by a dashed blue ring and +1, rolls 1 more die when attacked from land, not from a ship). You need one of your armies next to it. Pairs work the same way: <b>each pair you lose costs you an army beside the city, each pair you win kills one of its defenders.</b> The <b>Dice</b> card shows every roll; tick <b>Roll all</b> to keep rolling automatically (still 1 resource per roll). When a city falls, the defending armies around it flee.</li>
+          <li><b>Cities are attacked with dice too</b>, 1 per try. You roll 1 die + 1 per army of yours touching the target, +1 more <b>attacking downhill</b> (a hill you hold touches the target, and the target isn't a hill). A city rolls 2 dice + 1 per defending army around it + 1 per hill touching it that its owner holds (+ fort ruins, + moat: a city touching water, shown by a dashed blue ring and +1, rolls 1 more die when attacked from land, not from a ship). You need one of your armies next to it. Pairs work the same way: <b>each pair you lose costs you an army beside the city, each pair you win kills one of its defenders.</b> The <b>Dice</b> card shows every roll; tick <b>Roll all</b> to keep rolling automatically (still 1 resource per roll). When a city falls, the defending armies around it flee.</li>
           <li><b>Wild cities</b> (hidden in the fog) roll just 1 die and need no army next to them.</li><li><b>Shields:</b> a white shield with a number marks an enemy hex or city you have under a 50% chance against (about 1 in N). A shield in your own colour marks your hex or city that every enemy has under 50% against right now.</li><li><b>Mini map</b> (top right): the whole map in small, showing only what you have explored; the white frame is what the big map shows; click it to jump there.</li><li><b>⛵ Ships and sea lanes</b>: click a water hex next to your working harbour, one of your coastal cities or your sea lane to place a ship (2 resources). That water becomes your <b>sea lane</b>, tinted in your colour, so you can grow a lane out across the water one ship at a time. A lane must stay joined to a harbour or coastal city: cut off, it starves like land. Ships next to an enemy coastal city add dice to your attack on it, like armies beside it (and there's no moat from the water). A ship is an army: it takes an army from your supply, adds a die to your attacks on land next to it, lets you attack that land from the water (a landing that starves at the end of your turn unless joined to one of your cities), and helps defend your land and cities beside it. Sink enemy ships with a dice attack from your land or ships next to them, or bombard them.</li><li><b>Starving:</b> land, armies and ships cut off from your cities get one turn to reconnect. A starving army or ship shows a red ☠ and −1. If it is still cut off at the start of your next turn, it dies and the land goes to whoever surrounds it (sea lanes to the one other side whose lanes border them, else open water).</li><li><b>Dice preview:</b> pointing at a hex you can attack shows tiny dice: your dice in your colour on top, the defender's (smaller) below, one die for each die rolled. The Dice card shows the same, with your chance to take it.</li>
       <li><b>Surrender</b> ends the game at once: the other side wins (with several sides left, the one with the most cities).</li>
       <li><b>Costs:</b> pointing at a hex shows what you have, in your colour, with the red minus of what a click there takes: e.g. 💰 7 −1 ⚔ 8 −1 (1 resource and 1 army from your supply; a green + when picking up gives an army back). Faded means you can't do it right now; if you click anyway, a big red 💰 0 or ⚔ 0 flashes to show what ran out. When you click, the same amounts float up from the hex showing what you have left. Prices: 1 per action, a ship 2, buildings and bombarding their price.</li><li><b>💣 Bombard</b> (10 resources, in the Build card): click it, then an enemy hex you can see, anywhere on the map, even on an island. <b>Everything on it is destroyed</b>: its army or ship and its building (farm, barracks, harbour, tower). Cities can't be bombarded, and the land stays theirs. No dice. Good for clearing a guard right before you land or attack a city.</li><li><b>Turn limit</b> (chosen in New game; on by default: Small 50, Medium 75, Large 100 turns): when it runs out, the side with the most cities wins; a tie goes to the side with the most land.</li><li><b>Turn timer</b> (optional, chosen in New game): each human turn counts down at the top of the map; at 0 your turn ends by itself.</li><li><b>Corners:</b> each side's cities, armies (and limit) and resources (and next income) are shown big in its corner of the map.</li>
@@ -150,8 +150,8 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
         <option value="off">Off: the whole map is known from the start</option>
       </select></label>
       <label>Field of view <select id="setfov">
-        <option value="off" selected>Off: you see 2 hexes past your land</option>
-        <option value="on">On: only 1 hex past your land, 2 around your armies and ships (towers matter more)</option>
+        <option value="off">Off: you see 2 hexes past your land</option>
+        <option value="on" selected>On: only 1 hex past your land, 2 around your armies and ships (towers matter more)</option>
       </select></label>
       <table class="seats">
         <tr><td><span class="dot p1"></span>Blue <span class="small">(top left)</span></td><td><select id="seat1"><option value="human" selected>Human</option><option value="aggressive">Computer: Aggressive (Medium)</option><option value="explorer">Computer: Explorer (Easy)</option><option value="balanced">Computer: Balanced (Medium)</option><option value="turtle">Computer: Turtle (Medium)</option><option value="expert">Computer: Expert (Hard)</option><option value="off">Off</option></select></td></tr>
@@ -181,29 +181,29 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
       <div class="buttons"><button class="primary" type="submit">Start</button><button type="button" id="setupcancel">Cancel</button></div>
     </form>
   </dialog>
-  <script data-cfasync="false" src="js/globe-geo.js?v=76"></script>
-  <script data-cfasync="false" src="js/hexgrid.js?v=76"></script>
-  <script data-cfasync="false" src="js/globemap.js?v=76"></script>
-  <script data-cfasync="false" src="js/fog.js?v=76"></script>
-  <script data-cfasync="false" src="js/buildings.js?v=76"></script>
-  <script data-cfasync="false" src="js/ships.js?v=76"></script>
-  <script data-cfasync="false" src="js/dice.js?v=76"></script>
-  <script data-cfasync="false" src="js/turns.js?v=76"></script>
-  <script data-cfasync="false" src="js/rules.js?v=76"></script>
-  <script data-cfasync="false" src="js/ai-styles.js?v=76"></script>
-  <script data-cfasync="false" src="js/ai.js?v=76"></script>
-  <script data-cfasync="false" src="js/icons.js?v=76"></script>
-  <script data-cfasync="false" src="js/board.js?v=76"></script>
-  <script data-cfasync="false" src="js/globeboard.js?v=76"></script>
-  <script data-cfasync="false" src="js/camera.js?v=76"></script>
-  <script data-cfasync="false" src="js/minimap.js?v=76"></script>
-  <script data-cfasync="false" src="js/net.js?v=76"></script>
-  <script data-cfasync="false" src="js/extras.js?v=76"></script>
-  <script data-cfasync="false" src="js/hexmenu.js?v=76"></script>
-  <script data-cfasync="false" src="js/panelboxes.js?v=76"></script>
-  <script data-cfasync="false" src="js/seaticons.js?v=76"></script>
-  <script data-cfasync="false" src="js/game.js?v=76"></script>
-  <script data-cfasync="false" src="js/endchart.js?v=76"></script>
-  <script data-cfasync="false" src="js/dock.js?v=76"></script>
+  <script data-cfasync="false" src="js/globe-geo.js?v=88"></script>
+  <script data-cfasync="false" src="js/hexgrid.js?v=88"></script>
+  <script data-cfasync="false" src="js/globemap.js?v=88"></script>
+  <script data-cfasync="false" src="js/fog.js?v=88"></script>
+  <script data-cfasync="false" src="js/buildings.js?v=88"></script>
+  <script data-cfasync="false" src="js/ships.js?v=88"></script>
+  <script data-cfasync="false" src="js/dice.js?v=88"></script>
+  <script data-cfasync="false" src="js/turns.js?v=88"></script>
+  <script data-cfasync="false" src="js/rules.js?v=88"></script>
+  <script data-cfasync="false" src="js/ai-styles.js?v=88"></script>
+  <script data-cfasync="false" src="js/ai.js?v=88"></script>
+  <script data-cfasync="false" src="js/icons.js?v=88"></script>
+  <script data-cfasync="false" src="js/board.js?v=88"></script>
+  <script data-cfasync="false" src="js/globeboard.js?v=88"></script>
+  <script data-cfasync="false" src="js/camera.js?v=88"></script>
+  <script data-cfasync="false" src="js/minimap.js?v=88"></script>
+  <script data-cfasync="false" src="js/net.js?v=88"></script>
+  <script data-cfasync="false" src="js/extras.js?v=88"></script>
+  <script data-cfasync="false" src="js/hexmenu.js?v=88"></script>
+  <script data-cfasync="false" src="js/panelboxes.js?v=88"></script>
+  <script data-cfasync="false" src="js/seaticons.js?v=88"></script>
+  <script data-cfasync="false" src="js/game.js?v=88"></script>
+  <script data-cfasync="false" src="js/endchart.js?v=88"></script>
+  <script data-cfasync="false" src="js/dock.js?v=88"></script>
 </body>
 </html>

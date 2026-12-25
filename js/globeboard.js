@@ -108,9 +108,21 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
       if (v.state !== "hidden" && !v.land && R.isSeat(v.owner)) extra.push([h.el("polygon", { class: `lane lane-p${v.owner}` }, grp), 0]);
       if (v.state !== "hidden" && R.isSeat(v.owner)) extra.push([h.el("polygon", { class: `rim rim-p${v.owner}` + (v.supplied ? "" : " rim-cut") }, grp), 0.12]);
       if (v.state === "visible" && v.owner === R.WILD && starving.has(t.key)) { const to = starving.get(t.key); extra.push([h.el("polygon", { class: "rim rim-dying " + (to ? `rim-p${to}` : "rim-open") }, grp), 0.12]); }
+      // Sand along each edge that touches known water: the neighbour across edge j is the one whose middle is nearest
+      // the middle of that edge.
+      const beaches = [];
+      if (v.land && v.state !== "hidden") {
+        const cs = G.corners[t.gi], ns = window.Hex.neighbours(g.map, t);
+        for (let j = 0; j < cs.length; j++) {
+          const a = cs[j], b = cs[(j + 1) % cs.length], m = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+          let best = null, bd = -Infinity;
+          for (const nb of ns) { const c = G.c[nb.gi], d = c[0] * m[0] + c[1] * m[1] + c[2] * m[2]; if (d > bd) { bd = d; best = nb; } }
+          if (best && !best.land && o.view(best).state !== "hidden") beaches.push([h.el("polygon", { class: "beach" }, grp), j]);
+        }
+      }
       const cg = h.el("g", {}, grp), mg = h.el("g", {}, grp);       // cg: pictures (lean with the ball), mg: markers (upright)
       h.content(cg, g, o, t, v, 0, 0, SIZE - 1, mg);
-      return { t, grp, hgt: 1 + e / Rp, walls, top, extra, cg, mg };
+      return { t, grp, hgt: 1 + e / Rp, walls, top, extra, beaches, cg, mg };
     });
     return project();
   }
@@ -126,6 +138,13 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
       r.grp.removeAttribute("display");
       r.top.setAttribute("points", pts(topP));
       for (const [poly, k] of r.extra) poly.setAttribute("points", pts(rc.map((v) => P([0, 1, 2].map((j) => v[j] * (1 - k) + c[j] * k), r.hgt))));
+      if (r.beaches.length) {
+        const mid = P(c, r.hgt), kk = 0.24;
+        for (const [poly, j] of r.beaches) {
+          const a = topP[j], b = topP[(j + 1) % topP.length];
+          poly.setAttribute("points", pts([a, b, [b[0] + (mid[0] - b[0]) * kk, b[1] + (mid[1] - b[1]) * kk], [a[0] + (mid[0] - a[0]) * kk, a[1] + (mid[1] - a[1]) * kk]]));
+        }
+      }
       if (r.walls.length && c[2] < 0.08) r.walls.forEach((w) => w.setAttribute("display", "none"));   // right at the edge: no long slabs
       else if (r.walls.length) {
         const low = rc.map((v) => P(v, 1));

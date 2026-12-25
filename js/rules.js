@@ -25,7 +25,8 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     landPerArmy: 20,    // new armies each turn = 1 per city + supplied land / this + 1 per barracks
     landDefence: 0,     // base defence of supplied land
     terrainDefence: { hill: 1, forest: 1 },   // extra defence of held hills and forests
-    cityHits: 2,        // a seat's city defends with 2 dice, +1 per defending army, hill and held fort ruins around it
+    downhillDice: 1,    // +1 attack die when a supplied hill you hold touches the target and the target is not a hill
+    cityHits: 2,        // a seat's city defends with 2 dice, +1 per defending army, held hill and held fort ruins around it
     moatHits: 1,        // +1 die for a city touching water when attacked from land
     barracksArmies: 1,  // new armies each turn from each working barracks
     cityArmies: 1,      // new armies each turn from each city. They are added to your army supply and unused ones are kept, but the supply plus the armies on the map never go over the army cap;
@@ -203,17 +204,17 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
   }
 
   // Defence dice of city t, and why: 1 for a wild or empty city, else cityHits + the owner's supplied armies around it
-  // + hills around it + fort ruins the owner holds next to it + the moat (city touches water, attack from land).
+  // + hills the owner holds around it + fort ruins the owner holds next to it + the moat (city touches water, attack from land).
   function cityNeedParts(g, t, fromSea) {
     if (!isSeat(t.owner)) return { need: 1, parts: [] };
     const ns = H.neighbours(g.map, t);
     const armies = ns.filter((n) => (n.owner === t.owner && n.supplied && n.army) || S.mine(n, t.owner)).length;
-    const hills = ns.filter((n) => n.land && n.terrain === "hill").length;
+    const hills = ns.filter((n) => n.land && n.terrain === "hill" && n.owner === t.owner && n.supplied).length;   // only hills the city's owner holds
     const ruins = ns.filter((n) => n.terrain === "ruins" && n.owner === t.owner && n.supplied).length;
     const moat = t.shore.length && !fromSea ? SETTINGS.moatHits : 0;
     const parts = [`${SETTINGS.cityHits} city`];
     if (armies) parts.push(plural(armies, "defending army"));
-    if (hills) parts.push(plural(hills, "hill"));
+    if (hills) parts.push(plural(hills, "held hill"));
     if (ruins) parts.push("fort ruins");
     if (moat) parts.push("moat");
     return { need: SETTINGS.cityHits + armies + hills + ruins + moat, parts };
@@ -234,7 +235,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
 
   // Attack sums for seat p against hex t, or null if p cannot reach it.
   // Reach: next to p's supplied land, or across water from one of p's working harbours (bySea).
-  // Attack = 1 + p's supplied armies touching t. Defence = army on t; plus, if t is held and supplied,
+  // Attack = 1 + p's supplied armies touching t (+1 attacking downhill from a hill p holds). Defence = army on t; plus, if t is held and supplied,
   // landDefence + hill/forest + the owner's supplied armies touching t.
   function attackInfo(g, p, t) {
     if (!t.land || t.owner === p) return null;
@@ -247,8 +248,10 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     const helpers = t.owner && t.supplied ? ns.filter((n) => (n.owner === t.owner && n.supplied && n.army) || S.mine(n, t.owner)) : [];
     let defence = t.army + (t.building === "tower" && t.ready && isSeat(t.owner) ? 1 : 0);    // a working tower defends like an army
     if (t.owner && t.supplied) defence += SETTINGS.landDefence + (SETTINGS.terrainDefence[t.terrain] || 0) + helpers.length;
-    const attack = 1 + attackers.length;
-    return { attack, defence, chance: winChance(attack, defence), ok: true, attackers, helpers, bySea };
+    // Attacking downhill: +1 die if a supplied hill you hold touches the target and the target is not a hill itself.
+    const downhill = t.terrain !== "hill" && ns.some((n) => n.land && n.terrain === "hill" && n.owner === p && n.supplied);
+    const attack = 1 + attackers.length + (downhill ? SETTINGS.downhillDice : 0);
+    return { attack, defence, chance: winChance(attack, defence), ok: true, attackers, helpers, bySea, downhill };
   }
 
   const TERRAIN = { hill: " (hill: +1 defence)", forest: " (forest: +1 defence, blocks sight)", ruins: " (fort ruins: +1 hit for cities beside it)", plain: "" };
@@ -296,7 +299,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
       const armed = !isSeat(t.owner) || a.attackers.length > 0;    // an enemy city needs one of your armies (or ships) beside it
       const supply = g.players[p].supply;
       const chance = winChance(a.attack, need);
-      const dice = `dice ${a.attack} vs ${need}` + (parts.length ? ` (${parts.join(" + ")})` : "") + `: ${pct(chance)} chance`;
+      const dice = `dice ${a.attack}${a.downhill ? " (+1 downhill)" : ""} vs ${need}` + (parts.length ? ` (${parts.join(" + ")})` : "") + `: ${pct(chance)} chance`;
       const loss = a.attackers.length ? " Lose the roll and you lose one of your armies beside it." : "";   // wild cities roll 1 die: one pair
       const none = supply < 1 ? " No armies left in your supply this turn." : "";
       const text = !armed ? `${whose}: defends with ${need} dice${parts.length ? ` (${parts.join(" + ")})` : ""}. You need one of your armies or ships next to it to attack.`
@@ -306,7 +309,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     }
     const what = (isSeat(t.owner) ? `${NAMES[t.owner]}'s land` : t.owner === WILD ? (t.cut ? "starving wild land" : "wild land") : "no-man's land") + tt;
     if (!a) return { kind: null, ok: false, text: `${what[0].toUpperCase() + what.slice(1)}: not next to your supplied land or one of your supplied ships.` };
-    const odds = a.chance >= 1 ? "a sure win" : `dice ${a.attack} vs ${a.defence}: ${pct(a.chance)} chance to take it`
+    const odds = a.chance >= 1 ? "a sure win" : `dice ${a.attack}${a.downhill ? " (+1 downhill)" : ""} vs ${a.defence}: ${pct(a.chance)} chance to take it`
       + (a.attackers.length || a.helpers.length || t.army ? ". Each pair of dice lost costs that side an army beside it" : "");
     const shipNext = H.neighbours(g.map, t).some((n) => S.mine(n, p) && n.supplied);
     const starve = !a.bySea ? "" : shipNext ? " Your ship beside it keeps it supplied (you can place armies on it)." : " No ship of yours beside it: the landing starves at the end of your turn unless joined to one of your cities.";

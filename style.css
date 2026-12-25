@@ -543,3 +543,42 @@ body.online #newgame, body.online #replay, body.online #watch { display: none; }
 /* Hex menu: 15px wider (the width of the player icon) */
 .hexmenu { width: 175px; max-width: 175px; }
 @media (max-width: 900px) { .hexmenu { width: 165px; max-width: 165px; } }
+
+/* Fog drawn as cloud (board.js): unexplored hexes are a raised grey bank with a soft puff on top; explored hexes
+   that are out of view sit under a thin grey mist. */
+:root { --cloud: #8c93a0; --cloud-side: #5d6370; }
+.hex.hidden polygon.top { stroke: #7a818e; stroke-width: .6; }
+.hex.hidden .side-r { filter: none; opacity: .9; } .hex.hidden .side-l { opacity: .75; }
+.cloudpuff { fill: #c4c9d2; opacity: .8; stroke: none; pointer-events: none; }
+.hex.memory polygon.top, .hex.memory .side-r, .hex.memory .side-l { opacity: 1; }
+.mist { fill: #9aa1ad; opacity: .42; stroke: none; pointer-events: none; }
+
+/* Cloud bank, second try: one soft mass, no hex outlines */
+:root { --cloud: #a3a9b4; --cloud-side: #8b919c; }
+.hex.hidden polygon.top { stroke: none; }
+.hex.hidden .side-r, .hex.hidden .side-l { opacity: 1; stroke: none; }
+.cloudpuff { fill: #b9bec7; opacity: .9; }
+.cloudpuff.hi { fill: #d3d7de; opacity: .85; }
+
+/* Cloud bank, second try: one soft mass, no hex outlines */
+:root { --cloud: #a3a9b4; --cloud-side: #8b919c; }
+.hex.hidden polygon.top { stroke: none; }
+.hex.hidden .side-r, .hex.hidden .side-l { opacity: 1; stroke: none; }
+.cloudpuff { fill: #b9bec7; opacity: .9; }
+.cloudpuff.hi { fill: #d3d7de; opacity: .85; }
+
+/* Hex menu: what your own city or building gives you every turn */
+.hm-gives { margin-bottom: 5px; padding-bottom: 5px; border-bottom: 1px solid #2c3146; }
+.hm-give { color: #6fdc8c; font-weight: 800; }
+
+/* Hex menu: the special terrain die (a forest or hill defending itself) */
+.die.tdie { font-size: 10px; line-height: 14px; justify-content: center; }
+.die.tdie-forest { background: #2f6b3a; } .die.tdie-hill { background: #7d6a4f; }
+
+/* Hex menu help text: the small marks and terrain dice inline */
+.hm-text .die.mini { vertical-align: -2px; margin-right: 0; }
+.hm-mark { font-size: 11px; font-weight: 700; color: #c9ced8; white-space: nowrap; }
+
+/* Sandy beach strip along land edges that touch water (board.js) */
+.beach { fill: #d9c48f; stroke: none; pointer-events: none; }
+.hex.memory .beach { opacity: .7; }

@@ -11,7 +11,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), loaded first.
   "use strict";
   const H = window.Hex;
   const SIGHT = 2;        // how many hexes beyond your own land you can see
-  const PORT_SIGHT = 6;   // a harbour sees its water and shores this far away
+  const PORT_SIGHT = 6;   // a harbour sees its water and shores this far away (field of view on: only as far as a ship, 2)
   const TOWER_SIGHT = 4;  // a tower sees this far (one more on a hill)
   const NEAR_SIGHT = 1;   // field of view on: your land sees only this far past its edge...
   const ARMY_SIGHT = 2;   // ...and your armies and ships this far
@@ -55,9 +55,10 @@ DEPENDENCIES: hexgrid.js (window.Hex), loaded first.
       }
       // ...plus the water your harbours touch and its shores (lookouts in the harbour).
       const portCities = g.map.list.filter((c) => c.building === "harbour" && c.owner === p && c.shore.length);
+      const portReach = g.fov ? ARMY_SIGHT : PORT_SIGHT;
       for (const t of g.map.list) {
         const wet = t.land ? t.shore : [t.body];
-        if (portCities.some((c) => H.distance(c, t) <= PORT_SIGHT && wet.some((b) => c.shore.includes(b)))) f.see.add(t.key);
+        if (portCities.some((c) => H.distance(c, t) <= portReach && wet.some((b) => c.shore.includes(b)))) f.see.add(t.key);
       }
       remember(g, f, g.fogOff ? g.map.list : [...f.see].map((k) => g.map.tiles.get(k)));   // fog off: the whole map stays known
     }

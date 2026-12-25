@@ -32,6 +32,18 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
     return "Click again to do it";
   }
 
+  // The help text with the same little marks as the dice box: the special terrain dice for hills and forests,
+  // 🌊 for a moat and ⛰ for held hills around a city.
+  const tdie = (k) => `<span class="die mini tdie tdie-${k}">${k === "forest" ? "🌲" : "⛰"}</span>`;
+  function decorate(text) {
+    return text
+      .replace("(hill: +1 defence", `(hill: ${tdie("hill")} +1 defence die`)
+      .replace("(forest: +1 defence", `(forest: ${tdie("forest")} +1 defence die`)
+      .replace("moat: +1 hit", `moat: <span class="hm-mark">🌊+1</span> die`)
+      .replace(/(\d+ held hills?)/, `<span class="hm-mark">⛰</span> $1`)
+      .replace(/ \+ moat\b/, ` + <span class="hm-mark">🌊</span> moat`);
+  }
+
   function show(g, p, t, act) {
     const box = $("hexmenu");
     if (!box) return;
@@ -55,7 +67,18 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
     const icons = `<span class="hm-bar">` + stats + `<span class="hm-icons"><button type="button" class="hm-eye${helpOn ? "" : " off"}" title="${helpOn ? "Hide the help text" : "Show the help text"}">👁</button>`
       + `<button type="button" class="hm-close" title="Close (Esc)">✕</button></span></span>`;
     const lead = main.kind ? `<b class="hm-lead${main.ok ? "" : " no"}">${mainLabel(main, t)}</b>` : "";
-    let html = `<div class="hm-top${helpOn ? "" : " hm-compact"}">${icons}${helpOn ? `<div class="hm-text">${lead}${main.text || ""}</div>` : ""}</div>`;
+    // Your own city or building: what it gives you every turn, in green (part of the help text, so the eye hides it).
+    const S = R.SETTINGS, plus = (n, what) => `<span class="hm-give">+${n}</span> ${what}`;
+    let gives = "";
+    if (t.owner === p && t.city) {
+      gives = `<div class="hm-gives"><b>${t.home ? "Gold capital" : "Your city"}</b> gives every turn: ${plus(S.cityIncome + (t.home ? S.homeBonus : 0), "💰")} · ${plus(S.cityArmies, "⚔")}<br>and room for ${plus(S.capCity, "armies")} on the map</div>`;
+    } else if (t.owner === p && t.building) {
+      const working = B.working(t, p), name = B.TYPES[t.building].name;
+      const what = { farm: `${plus(S.farmIncome, "💰")} a turn · room for ${plus(S.capFarm, "army")}`, barracks: `${plus(S.barracksArmies, "⚔")} a turn`,
+        harbour: "ships can be placed beside it", tower: "+1 defence here, and sees 4 hexes around" }[t.building] || "";
+      gives = `<div class="hm-gives"><b>Your ${name.toLowerCase()}</b>: ${working ? what : "not working yet (from your next turn, while supplied)"}</div>`;
+    }
+    let html = `<div class="hm-top${helpOn ? "" : " hm-compact"}">${icons}${helpOn ? `<div class="hm-text">${gives}${lead}${decorate(main.text || "")}</div>` : ""}</div>`;
     html += window.Extras ? window.Extras.menuDice(g, main, t) : "";      // attacks: your dice against theirs, and the chance
     // Buildings allowed on this hex (ones you can't afford yet are greyed, with their price) and Bombard, all on one row.
     const builds = Object.keys(B.TYPES).map((k) => ({ k, o: R.option(g, p, t, k) }))
