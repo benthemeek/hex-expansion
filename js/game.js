@@ -343,7 +343,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     $("cover").hidden = true;
     const code = [1, 2, 3, 4].map((p) => LETTER[seatValue(p)] || "-").join("");
     history.replaceState(null, "", `?seed=${seed}&size=${g.size}&seats=${code}&limit=${g.turnLimit}` + (g.shape === "globe" ? "&shape=globe" : "") + (g.layout === "random" ? "&layout=random" : "") + (g.scenario ? `&scenario=${g.scenario}` : "") + (g.fogOff ? "&fog=off" : "") + (g.fov ? "" : "&fov=off") + (turnSecs ? `&timer=${turnSecs}` : "") + (menuUI ? "" : "&menu=0"));
-    Camera.setWorld(Board.worldBox(g)); globeSpin();
+    Camera.resetFingers(); Camera.setWorld(Board.worldBox(g)); globeSpin();
     next();
   }
 
@@ -409,6 +409,9 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   // Menu: switch simple graphics on or off for this device, and redraw.
   const simpleLabel = () => { $("simplegfx").textContent = `Simple graphics: ${Board.isSimple() ? "on" : "off"}`; };
   simpleLabel();
+  const pinchLabel = () => { $("pinchzoom").textContent = `Pinch zoom: ${Camera.pinchOn() ? "on" : "off"}`; };
+  pinchLabel();
+  $("pinchzoom").addEventListener("click", () => { Camera.setPinch(!Camera.pinchOn()); pinchLabel(); $("menu").open = false; });
   $("simplegfx").addEventListener("click", () => { Board.setSimple(!Board.isSimple()); simpleLabel(); $("menu").open = false; if (g) draw(); });
   $("setupform").addEventListener("submit", (e) => {
     e.preventDefault();

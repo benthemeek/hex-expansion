@@ -63,8 +63,10 @@ DEPENDENCIES: hexgrid.js (window.Hex: key, neighbours, distance), scenario-*.js 
     }
 
     // Each side's starting land.
-    for (const [seat, poly] of Object.entries(sc.regions || {})) {
-      for (const t of list) if (t.land && !t.owner && inside([t.lon, t.lat], poly)) t.owner = +seat;
+    // (a region is one outline, or a list of outlines for a side in several pieces, like Prussia in 1756)
+    for (const [seat, reg] of Object.entries(sc.regions || {})) {
+      const polys = Array.isArray(reg[0][0]) ? reg : [reg];
+      for (const t of list) if (t.land && !t.owner && polys.some((poly) => inside([t.lon, t.lat], poly))) t.owner = +seat;
     }
     // Narrow straits: land of a `separate` side that touches someone else's land becomes water on its side.
     for (const seat of sc.separate || []) {

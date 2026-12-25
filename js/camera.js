@@ -3,7 +3,7 @@ MODULE: camera.js
 ROLE: Part (of index.html)
 PURPOSE: Zoom and scroll for the map: mouse wheel (or a two-finger pinch on a phone) zooms in and out around the pointer, dragging with the mouse or one finger moves the map, and the +, − and Fit buttons do the same; works by changing the <svg> viewBox, so the map is never redrawn for it. On a Globe map dragging turns the ball instead (setSpin).
 INPUT: Camera.attach(svg, {zoomIn, zoomOut, fit} buttons); Camera.setWorld([x, y, w, h]) for a new map (shows all of it); Camera.wasDrag() tells a click handler the mouse was dragged, not clicked.
-OUTPUT: window.Camera = {attach, setWorld, wasDrag, fit, centerOn(x, y) (move the view there), onChange(f) (f([x, y, w, h]) after every view change), view() -> [x, y, w, h]}.
+OUTPUT: window.Camera = {attach, setWorld, wasDrag, fit, centerOn(x, y) (move the view there), onChange(f) (f([x, y, w, h]) after every view change), view() -> [x, y, w, h], resetFingers() (forget every finger, e.g. on a new game), setPinch(on), pinchOn()}.
 DEPENDENCIES: none.
 
 */
@@ -52,6 +52,12 @@ DEPENDENCIES: none.
     apply();
   }
 
+  let resetFingers = () => {};
+  // Pinch zoom can be switched off from the Menu (kept between visits); then extra fingers are ignored and only
+  // the + / - buttons and the mouse wheel zoom.
+  let noPinch = false;
+  try { noPinch = localStorage.getItem("noPinch") === "1"; } catch (e) {}
+  function setPinch(on) { noPinch = !on; try { localStorage.setItem("noPinch", noPinch ? "1" : "0"); } catch (e) {} resetFingers(); }
   function attach(el, buttons) {
     svg = el;
     svg.addEventListener("wheel", (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY); }, { passive: false });
@@ -61,6 +67,11 @@ DEPENDENCIES: none.
     const startDrag = (e) => { drag = { x: e.clientX, y: e.clientY, vx: vb[0], vy: vb[1], s: toMap(e.clientX, e.clientY)[2] }; };
     svg.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
+      // A "primary" pointer starts a fresh touch: no other finger can still be down, so forget any finger whose lift
+      // the phone never reported (iPhone Safari sometimes drops it). Otherwise that ghost finger makes every later
+      // touch look like a pinch, and taps stop selecting hexes.
+      if (e.isPrimary) { fingers.clear(); pinch = null; }
+      if (noPinch && fingers.size >= 1) return;                   // pinch zoom switched off: ignore extra fingers
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (fingers.size === 2) {                                   // second finger down: switch from dragging to pinching
         const [a, b] = [...fingers.values()];
@@ -93,6 +104,14 @@ DEPENDENCIES: none.
     };
     window.addEventListener("pointerup", lift);
     window.addEventListener("pointercancel", lift);
+    svg.addEventListener("lostpointercapture", lift);
+    // Leaving the page (app switch, notification, lock screen) or the touch ending outside the page: drop all fingers.
+    const reset = () => { fingers.clear(); pinch = null; drag = null; svg.classList.remove("dragging"); };
+    window.addEventListener("blur", reset);
+    document.addEventListener("visibilitychange", reset);
+    window.addEventListener("touchend", (e) => { if (e.touches.length === 0) reset(); }, { passive: true });
+    window.addEventListener("touchcancel", reset, { passive: true });
+    resetFingers = reset;                                         // also called when a new game starts
     if (buttons.zoomIn) buttons.zoomIn.addEventListener("click", () => zoom(1.4));
     if (buttons.zoomOut) buttons.zoomOut.addEventListener("click", () => zoom(1 / 1.4));
     if (buttons.fit) buttons.fit.addEventListener("click", fit);
@@ -104,5 +123,5 @@ DEPENDENCIES: none.
   // Globe maps: f(dx, dy) is called with each drag movement (map units) instead of moving the view; null for flat maps.
   function setSpin(f) { spinner = f || null; }
 
-  window.Camera = { attach, setWorld, wasDrag, fit, centerOn, onChange, view, setSpin };
+  window.Camera = { attach, setWorld, wasDrag, fit, centerOn, onChange, view, setSpin, resetFingers: () => resetFingers(), setPinch, pinchOn: () => !noPinch };
 })();
