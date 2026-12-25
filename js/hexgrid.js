@@ -3,7 +3,8 @@ MODULE: hexgrid.js
 ROLE: Library (used by fog.js, rules.js, ai.js and game.js on index.html)
 PURPOSE: Hex-map maths and map making: axial coordinates, neighbours, distance, pixel positions, water bodies and coasts, and a seeded random map (hex-shaped, with four-way symmetry so every seat gets the same ground) with lakes and islands or an inland sea, landmarks (hills, forests, fort ruins), starting farms, each seat's home cities and starting land, and wild cities.
 INPUT: Hex.makeMap(seed, {radius, cities, wild}); seed is a whole number (same seed = same map); cities = home cities per seat; wild = wild cities per quarter of the map.
-OUTPUT: window.Hex = {key, neighbours, distance, toPixel, rng, makeMap, coastBodies, harbourBodies}. A map is {radius, globe (ball size, Globe shape only: see globemap.js), kind ("Lakes and islands"|"Inland sea"), tiles: Map key->tile, list: [tile]}; tile = {q, r, key, land, terrain ("plain"|"hill"|"forest"|"ruins"), owner (0 none, 1-4 the seats Blue/Red/Orange/Purple; rules.js gives the rest to the wild, 5), city, army (0/1), cut, supplied, hits, fresh (0, or turns a new landing may survive), body (water: its body id), shore (land: ids of water bodies it touches), building (null|"farm"|"barracks"|"harbour"|"tower"), ready, home (true for each seat's gold capital)}. Cities with owner 0 are the wild cities. coastBodies(map, p) = harbourBodies(map, p) = Set of water-body ids p's working harbours touch (the rules no longer use it to cross water: attacks from the water need a supplied sea lane, see ships.js).
+INPUT (map making): makeMap(seed, {radius, cities, wild, globe, seats, layout, custom}); custom = New game > Map options {water, hills, forests (shares of the map), homes, wild, ruins, farms} or null. A custom map that cannot fit is made again with the usual water, then fewer home cities, then as a usual map.
+OUTPUT: window.Hex = {key, neighbours, distance, toPixel, rng, makeMap, homeCluster, coastBodies, harbourBodies}. A map is {radius, globe (ball size, Globe shape only: see globemap.js), kind ("Lakes and islands"|"Inland sea"), tiles: Map key->tile, list: [tile]}; tile = {q, r, key, land, terrain ("plain"|"hill"|"forest"|"ruins"), owner (0 none, 1-4 the seats Blue/Red/Orange/Purple; rules.js gives the rest to the wild, 5), city, army (0/1), cut, supplied, hits, fresh (0, or turns a new landing may survive), body (water: its body id), shore (land: ids of water bodies it touches), building (null|"farm"|"barracks"|"harbour"|"tower"), ready, home (true for each seat's gold capital)}. Cities with owner 0 are the wild cities. coastBodies(map, p) = harbourBodies(map, p) = Set of water-body ids p's working harbours touch (the rules no longer use it to cross water: attacks from the water need a supplied sea lane, see ships.js).
 DEPENDENCIES: none (plain browser JavaScript).
 
 */
@@ -53,7 +54,46 @@ DEPENDENCIES: none (plain browser JavaScript).
   }
   const coastBodies = harbourBodies;   // kept under the old name: what p can cross
 
+  // A side's home cities, close together: a capital and n-1 more 3 to 4 steps from it (3 apart from each other), each joined
+  // to the capital by a short land path that the side will own. o = {nb, dist, rand, n, pool: candidate city hexes,
+  // walk(t): may the path cross t, capital (optional, fixed), ok(c) (optional extra check)}. Returns {cities, path} or null.
+  function homeCluster(o) {
+    const pick = (a) => a[Math.floor(o.rand() * a.length)], ok = o.ok || (() => true);
+    const route = (a, b) => {                       // shortest land route a -> b (at most 5 steps), as the hexes between
+      const prev = new Map([[a.key, null]]), todo = [a];
+      while (todo.length) {
+        const t = todo.shift();
+        if (t === b) { const out = []; for (let x = prev.get(b.key); x && x !== a; x = prev.get(x.key)) out.push(x); return out; }
+        if (o.dist(a, t) >= 5) continue;
+        for (const x of o.nb(t)) if (!prev.has(x.key) && x.land && (x === b || (!x.city && o.walk(x)))) { prev.set(x.key, t); todo.push(x); }
+      }
+      return null;
+    };
+    const caps = o.capital ? [o.capital] : o.pool.filter(ok);
+    for (let tries = 0; tries < (o.capital ? 1 : 300) && caps.length; tries++) {
+      const cap = o.capital || pick(caps), got = [cap], path = [];
+      const near = o.pool.filter((c) => c !== cap && ok(c) && o.dist(cap, c) >= 3 && o.dist(cap, c) <= 4);
+      for (let k = 0; k < 60 && got.length < o.n && near.length; k++) {
+        const c = pick(near);
+        if (!got.every((g) => o.dist(g, c) >= 3)) continue;
+        const r = route(cap, c);
+        if (r) { got.push(c); path.push(...r); }
+      }
+      if (got.length >= o.n) return { cities: got, path };
+    }
+    return null;
+  }
+
   function makeMap(seed, opts) {
+    let m = makeOne(seed, opts);
+    if (m || !opts.custom) return m;
+    // A custom map that doesn't fit: try the usual water, then one home city fewer at a time, and at last the usual map.
+    let o = Object.assign({}, opts, { custom: Object.assign({}, opts.custom, { water: null }) });
+    m = makeOne(seed, o);
+    while (!m && o.cities > 1) { o = Object.assign({}, o, { cities: o.cities - 1 }); m = makeOne(seed, o); }
+    return m || makeOne(seed, Object.assign({}, opts, { custom: null }));
+  }
+  function makeOne(seed, opts) {
     if (opts.globe) return window.GlobeMap.make(seed, opts);      // the Globe map shape (globemap.js)
     if (opts.layout === "random" && window.RandomMap) return window.RandomMap.make(seed, opts);   // random quarters, no symmetry (randommap.js)
     const rand = rng(seed);
@@ -62,6 +102,7 @@ DEPENDENCIES: none (plain browser JavaScript).
       const map = buildMap(rand, opts, lakes);
       if (map) return map;
     }
+    if (opts.custom && opts.custom.water != null) return makeOne(seed, Object.assign({}, opts, { custom: Object.assign({}, opts.custom, { water: null }) }));   // custom water left no room: usual water, all the cities
     return buildMap(rand, Object.assign({}, opts, { wild: 0, cities: Math.max(2, opts.cities - 1) }), false);
   }
 
@@ -97,10 +138,23 @@ DEPENDENCIES: none (plain browser JavaScript).
     }
 
     const scale = R / 9;
-    if (lakesMap) {
+    const C = opts.custom || {};                      // custom map (New game > Map options): {water, hills, forests (shares of the map), ruins, farms, waterStyle}
+    const styled = window.WaterStyles && C.waterStyle && C.waterStyle !== "mixed";
+    if (styled) {
+      // A water style (waterstyles.js): lakes, rivers or seas, shaped in the top-left quarter and copied to the others.
+      map.kind = { lakes: "Lakes", rivers: "Rivers", seas: "Seas and islands" }[C.waterStyle];
+      const centre0 = { q: 0, r: 0 }, inQ = list.filter(quarter);
+      window.WaterStyles.shape(C.waterStyle, {
+        list, rand, nb: (t) => neighbours(map, t), zone: quarter, keep: (t) => keep.has(t.key),
+        set: (t, v) => all(t, (x) => { x.land = v; }), edgeDist: (t) => R - distance(t, centre0), ringWidth: R >= 18 ? 2 : 1,
+        target: Math.round(inQ.length * (C.water != null ? C.water : window.WaterStyles.share(C.waterStyle))),
+        riverEnds: () => { const s = inQ.filter((t) => R - distance(t, centre0) <= 1); return s.length ? [pick(s), (t) => distance(t, centre0)] : null; },
+        wipe: () => true, homeSeeds: () => { const s = inQ.filter((t) => xOf(t) <= -4 && t.r <= -3 && R - distance(t, centre0) >= 3); return s.length ? [pick(s)] : []; },
+      });
+    } else if (lakesMap) {
       // Lakes and islands: several large lakes, and an island with an empty city in each quarter.
       map.kind = "Lakes and islands";
-      const lakes = Math.round((3 + Math.floor(rand() * 3)) * scale);
+      const lakes = C.water != null ? 0 : Math.round((3 + Math.floor(rand() * 3)) * scale);   // custom water: lakes are added below instead
       for (let i = 0; i < lakes; i++) lake(Math.round((3 + Math.floor(rand() * 6)) * scale));
       const spots = list.filter((t) => quarter(t) && xOf(t) <= -3 && t.r <= -3 && distance(t, { q: 0, r: 0 }) <= R - 3);
       if (!spots.length) return null;
@@ -112,7 +166,7 @@ DEPENDENCIES: none (plain browser JavaScript).
       // Inland sea: water down the middle, land bridges at the top and bottom, small islands in it.
       map.kind = "Inland sea";
       for (const t of list) if (Math.abs(xOf(t)) <= 2 && Math.abs(t.r) <= R - 3) t.land = false;
-      const lakes = Math.round((1 + Math.floor(rand() * 3)) * scale);
+      const lakes = C.water != null ? 0 : Math.round((1 + Math.floor(rand() * 3)) * scale);
       for (let i = 0; i < lakes; i++) lake(Math.round((2 + Math.floor(rand() * 4)) * scale));
       const spots = list.filter((t) => xOf(t) === -1 && t.r <= -2 && t.r >= -(R - 5));
       if (!spots.length) return null;
@@ -120,6 +174,9 @@ DEPENDENCIES: none (plain browser JavaScript).
       for (const t of [c].concat(neighbours(map, c).filter((n) => xOf(n) < 0 && n.r < 0).slice(0, 1))) all(t, (x) => { x.land = true; keep.add(x.key); });
       islandCities.push(c);
     }
+
+    // Custom water: more lakes (copied to every quarter) until the map has its share of water.
+    if (C.water != null && !styled) for (let i = 0; i < 400 && list.filter((t) => !t.land).length < C.water * list.length; i++) lake(Math.round((3 + Math.floor(rand() * 6)) * scale));
 
     // Tiny specks of land (under 3 hexes, not planned islands) become water.
     const seenLand = new Set();
@@ -160,17 +217,20 @@ DEPENDENCIES: none (plain browser JavaScript).
       return got;
     }
 
-    // Home cities in the top-left quarter, copied to each seat. The first is each seat's gold capital.
-    const minD = R >= 13 ? 5 : 4;
+    // Home cities in the top-left quarter, close together and joined by the side's own land (homeCluster), copied to each
+    // seat. The first is each seat's gold capital.
     const homeSpots = list.filter((t) => t.land && !keep.has(t.key) && quarter(t) && xOf(t) <= -3 && t.r <= -2);
-    const homes = place(homeSpots, opts.cities, minD, islandCities);
-    if (homes.length < opts.cities) return null;
+    const cl = homeCluster({ nb: (t) => neighbours(map, t), dist: distance, rand, n: opts.cities, pool: homeSpots,
+      walk: (t) => quarter(t) && !keep.has(t.key), ok: (c) => islandCities.every((o) => distance(o, c) >= 4) });
+    if (!cl) return null;
+    const homes = cl.cities;
     for (const c of homes) {
       images(c).forEach((x, i) => {
         x.city = true; x.home = c === homes[0]; x.owner = i + 1;
         for (const n of neighbours(map, x)) if (n.land && !n.city) n.owner = i + 1;
       });
     }
+    for (const t of cl.path) images(t).forEach((x, i) => { x.owner = i + 1; });
 
     // Wild cities (owned by the wild side): the islands, the centre if it is land, and more in each quarter.
     const wildSpots = list.filter((t) => t.land && !t.owner && !keep.has(t.key) && quarter(t));
@@ -185,28 +245,32 @@ DEPENDENCIES: none (plain browser JavaScript).
     const plainLand = () => list.filter((t) => t.land && !t.city && quarter(t) && t.terrain === "plain");
     function patch(kind, count, maxLen) {
       for (let i = 0; i < count; i++) {
-        let t = pick(plainLand());
+        const spots = plainLand(); if (!spots.length) return;      // nothing plain left (a very wet custom map)
+        let t = pick(spots);
         for (let s = 0; s < 1 + Math.floor(rand() * maxLen); s++) {
           if (t.land && !t.city && t.terrain === "plain") all(t, (x) => { x.terrain = kind; });
           t = pick(neighbours(map, t));
         }
       }
     }
-    patch("hill", Math.round((2 + Math.floor(rand() * 2)) * scale), 3);
-    patch("forest", Math.round((2 + Math.floor(rand() * 2)) * scale), 4);
+    const fillTo = (kind, share, maxLen) => { for (let i = 0; i < 400 && list.filter((t) => t.terrain === kind).length < share * list.length; i++) patch(kind, 1, maxLen); };
+    if (C.hills != null) fillTo("hill", C.hills, 3); else patch("hill", Math.round((2 + Math.floor(rand() * 2)) * scale), 3);
+    if (C.forests != null) fillTo("forest", C.forests, 4); else patch("forest", Math.round((2 + Math.floor(rand() * 2)) * scale), 4);
     const allHomes = homes.flatMap(images);
     const ruinSpots = list.filter((t) => t.land && !t.city && !t.owner && t.terrain === "plain" && quarter(t)
       && allHomes.every((c) => distance(c, t) >= 3));
-    if (!ruinSpots.length) return null;
-    all(pick(ruinSpots), (x) => { x.terrain = "ruins"; });
+    if (C.ruins !== false) {                          // custom maps can leave the fort ruins out
+      if (!ruinSpots.length) return null;
+      all(pick(ruinSpots), (x) => { x.terrain = "ruins"; });
+    }
 
     // Starting farms (working buildings): one in the fields around each wild city, and around half of the home cities.
-    for (const c of wild.concat(homes.filter((_, i) => i % 2 === 0))) {
+    for (const c of C.farms === false ? [] : wild.concat(homes.filter((_, i) => i % 2 === 0))) {   // custom maps can start with no farms
       const fields = list.filter((t) => t.land && !t.city && t.terrain === "plain" && !t.building && distance(t, c) === 2 && (c === centre || quarter(t)));
       if (fields.length) all(pick(fields), (x) => { x.building = "farm"; x.ready = true; });
     }
     return map;
   }
 
-  window.Hex = { key, neighbours, distance, toPixel, rng, makeMap, coastBodies, harbourBodies };
+  window.Hex = { key, neighbours, distance, toPixel, rng, makeMap, homeCluster, coastBodies, harbourBodies };
 })();

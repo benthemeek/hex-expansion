@@ -287,7 +287,12 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
           if (starving.get(t.key) === p) continue;                                       // ours next turn anyway
           s = (9 + cutValue(g, p, t) * 2) * W.wild;                                      // cutting the wild off brings its land
           s += reachValue(targets, t) * W.reach;                                        // a line of land toward a city
-          if (W.frontier) s += H.neighbours(g.map, t).filter((n) => window.Fog.view(g, p, n).state === "hidden").length * 1.5 * W.frontier;   // into the unknown
+          const unknown = W.frontier ? H.neighbours(g.map, t).filter((n) => window.Fog.view(g, p, n).state === "hidden").length : 0;
+          s += unknown * 1.5 * W.frontier;                                               // into the unknown
+          if (W.spear) {                                                                 // spearhead: a thin line pushed out toward a city or the unknown
+            const own = H.neighbours(g.map, t).filter((n) => n.owner === p).length;
+            if (own <= 2 && (unknown || reachValue(targets, t) > 0)) s += (3 - own) * 4 * W.spear;
+          }
           if (W.expert && g.turn <= 10) s *= 1.3;                                        // Expert: land early pays for the whole game
         } else s = 12;
         s *= c;                                                                          // weigh by the dice odds

@@ -12,7 +12,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
   const H = window.Hex, R = window.Rules, Icons = window.Icons;
   const SIZE = 30;          // hex size (centre to corner) before tilting
   const TILT = 0.62;        // how flat the map looks (1 = straight from above)
-  const HEIGHT = { water: 0, fog: 18, plain: 8, ruins: 10, city: 13, forest: 14, hill: 24 };   // fog = unexplored: a raised bank of cloud
+  const HEIGHT = { water: 0, fog: 10, plain: 0, ruins: 2, city: 5, forest: 6, hill: 16 };   // fog = unexplored: a raised bank of cloud
   const SVG = "http://www.w3.org/2000/svg";
   let spots = new Map();    // key -> {x, y, e, s} from the last full draw, for the overlay
   const sp = () => (window.GlobeBoard && window.GlobeBoard.active ? window.GlobeBoard.spots : spots);   // a globe keeps its own, as it turns
@@ -72,14 +72,16 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
   // Sand along each edge of a land hex that touches water you know about: a thin strip on the hex top.
   // Edge i runs from corner i to corner i+1; its middle faces the neighbour in the direction 60 * i degrees.
   const x0p = (t) => H.toPixel(t, SIZE);
+  // The same on a water hex, toward known land: a lighter "surf" strip (waves along the shore).
   function beach(grp, g, o, t, x, y, pix, s, e) {
     const c = [0, 1, 2, 3, 4, 5].map((i) => corner(x, y, s, i, e)), mid = [x, y - e];
+    const surf = !t.land, k = surf ? 0.3 : 0.24;
     for (const n of H.neighbours(g.map, t)) {
-      if (n.land || o.view(n).state === "hidden") continue;
+      if (!!n.land === !!t.land || o.view(n).state === "hidden") continue;
       const q = H.toPixel(n, SIZE), i = ((Math.round(Math.atan2(q.y - pix.y, q.x - pix.x) * 180 / Math.PI / 60) % 6) + 6) % 6;
-      const a = c[i], b = c[(i + 1) % 6], k = 0.24;
+      const a = c[i], b = c[(i + 1) % 6];
       const ai = [a[0] + (mid[0] - a[0]) * k, a[1] + (mid[1] - a[1]) * k], bi = [b[0] + (mid[0] - b[0]) * k, b[1] + (mid[1] - b[1]) * k];
-      el("polygon", { points: pts([a, b, bi, ai]), class: "beach" }, grp);
+      el("polygon", { points: pts([a, b, bi, ai]), class: surf ? "surf" : "beach" }, grp);
     }
   }
 
@@ -142,7 +144,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
   // Everything a hex's picture depends on, as one string: what the viewer sees of it, starving, its odds shield,
   // and which neighbours are known water (beaches).
   function sigOf(g, o, t, v, starving) {
-    const beachMask = v.land && v.state !== "hidden" ? H.neighbours(g.map, t).map((n) => (!n.land && o.view(n).state !== "hidden" ? 1 : 0)).join("") : "";
+    const beachMask = v.state !== "hidden" ? H.neighbours(g.map, t).map((n) => (!!n.land !== !!t.land && o.view(n).state !== "hidden" ? 1 : 0)).join("") : "";   // beaches on land, surf on water
     const sh = shieldOf(g, o, t, v);
     const front = v.state === "hidden" && !g.map.globe ? frontHidden(g, o, t).map((b) => (b ? 1 : 0)).join("") : "";
     return [front, v.state, v.land ? 1 : 0, v.owner, v.city ? 1 : 0, v.army || 0, v.ship || 0, v.supplied ? 1 : 0, v.terrain, v.building || "", v.ready ? 1 : 0,
@@ -181,9 +183,10 @@ DEPENDENCIES: hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (win
     }
     if (v.state === "visible" && v.owner === R.WILD && starving.has(t.key)) {    // starving wild land
       const to = starving.get(t.key);
+      el("polygon", { points: top(x, y, s, e), class: "dying-dim" }, grp);           // the hex darkens, as if dying
       el("polygon", { points: top(x, y, s - 3, e), class: "rim rim-dying " + (to ? `rim-p${to}` : "rim-open") }, grp);
     }
-    if (v.land && v.state !== "hidden" && !simple) beach(grp, g, o, t, x, y, x0p(t), s, e);   // sand along the edges that touch known water
+    if (v.state !== "hidden" && !simple) beach(grp, g, o, t, x, y, x0p(t), s, e);   // sand along land edges that touch known water, surf along water edges that touch known land
     if (v.state === "memory" && !simple) el("polygon", { points: top(x, y, s, e), class: "mist" }, grp);   // explored, not in view: grey mist
     content(grp, g, o, t, v, x, y - e, s);
     return grp;

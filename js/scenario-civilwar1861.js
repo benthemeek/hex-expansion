@@ -61,7 +61,7 @@ DEPENDENCIES: none.
         [-95.2, 49.0], [-89.5, 48.0], [-84.5, 46.5], [-82.4, 43.0]],
     },
     // Head starts: Grant's land is long and open to Johnston across Kentucky; McClellan and Lee face each other at once in the crowded east.
-    start: { 1: { bank: 14, supply: 7 }, 2: { bank: 6, supply: 3 }, 3: { bank: 0, supply: 0 }, 4: { bank: 12, supply: 6 } },
+    start: { 1: { bank: 16, supply: 8 }, 2: { bank: 10, supply: 5 }, 3: { bank: 0, supply: 0 }, 4: { bank: 27, supply: 14 } },
     labels: [
       ["UNION", -75.5, 41.8, 1, true], ["CONFEDERACY", -81.0, 33.6, 2, true], ["CONFEDERACY", -92.0, 32.2, 3, true], ["UNION", -88.0, 42.6, 4, true],
       ["THE FRONTIER", -110.0, 41.5, 0, true],

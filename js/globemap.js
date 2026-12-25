@@ -2,7 +2,7 @@
 MODULE: globemap.js
 ROLE: Library
 PURPOSE: Makes a game map on a globe (the "Globe" map shape): the ball of hexes from globe-geo.js (hexagons plus 12 pentagons, which are always hills and never cities) with seeded seas and islands, home cities for each playing seat spaced evenly around the ball (opposite sides for 2 seats, a triangle round the middle for 3, the corners of a pyramid for 4), each seat's capital with clear land around it, land bridges joining the capitals, wild cities, hills, forests, fort ruins and starting farms. Tiles are the same as on a flat map plus gn (the ball's size) and gi (its place in the list), so hexgrid.js gives their neighbours and distances from the ball.
-INPUT: GlobeMap.make(seed, {globe: n (ball size), cities: homes per seat, wild: wild cities per quarter, seats: [seat ids playing]}).
+INPUT: GlobeMap.make(seed, {globe: n (ball size), cities: homes per seat, wild: wild cities per quarter, seats: [seat ids playing], custom (New game > Map options {water, hills, forests (shares), ruins, farms}; null = usual)}).
 OUTPUT: window.GlobeMap = {make}: a map {radius: about 1.9 n (for the scoreboards), globe: n, kind: "Globe", tiles: Map key -> tile, list: [tile]} (key = "g" + index).
 DEPENDENCIES: globe-geo.js (window.Globe), hexgrid.js (window.Hex) for neighbours and distance, loaded first.
 */
@@ -21,8 +21,20 @@ DEPENDENCIES: globe-geo.js (window.Globe), hexgrid.js (window.Hex) for neighbour
 
     // Seas: smooth noise, about a third of the ball under water.
     const N = window.Globe.noise3(seed), val = list.map((t) => N(C(t), 1.7));
-    const sea = [...val].sort((a, b) => a - b)[Math.floor(list.length * 0.34)];
+    const CU = opts.custom || {};                      // custom map: {water, hills, forests (shares of the map), ruins, farms}
+    const sea = [...val].sort((a, b) => a - b)[Math.floor(list.length * (CU.water != null ? CU.water : 0.34))];
     for (const t of list) t.land = val[t.gi] > sea;
+    if (window.WaterStyles && CU.waterStyle && CU.waterStyle !== "mixed") {
+      // A water style (waterstyles.js) instead of the usual noise seas: no edge on a ball, so seas are channels and open water.
+      for (const t of list) t.land = true;
+      map.kind = { lakes: "Globe, lakes", rivers: "Globe, rivers", seas: "Globe, seas and islands" }[CU.waterStyle];
+      window.WaterStyles.shape(CU.waterStyle, {
+        list, rand, nb: nbs, zone: () => true, keep: (t) => G.pent[t.gi], set: (t, v) => { t.land = v; }, edgeDist: () => Infinity,
+        target: Math.round(list.length * (CU.water != null ? CU.water : window.WaterStyles.share(CU.waterStyle))), homeShare: 0.6,
+        homeSeeds: () => { const got = []; for (let i = 0; i < 400 && got.length < 4; i++) { const t = pick(list); if (got.every((x) => dist(x, t) >= n)) got.push(t); } return got; },
+        riverEnds: () => { const a = pick(list), far = list.filter((t) => dist(a, t) >= 2 * n); if (!far.length) return null; const b = pick(far); return [a, (t) => dist(t, b)]; },
+      });
+    }
     for (const t of list) if (G.pent[t.gi]) { t.land = true; t.terrain = "hill"; }      // the 12 pentagons: always hill land
 
     // Where each seat starts: evenly spaced around the ball, turned by the seed.
@@ -62,12 +74,14 @@ DEPENDENCIES: globe-geo.js (window.Globe), hexgrid.js (window.Hex) for neighbour
       const cap = capitals[i];
       const mine = [cap];
       cap.city = true; cap.home = true; cities.push(cap);
-      for (let k = 1; k < opts.cities; k++) {
-        const pool = list.filter((t) => okCity(t) && dist(cap, t) <= minD + 2).sort((a, b) => dot(C(b), dirs[i]) - dot(C(a), dirs[i]) + (rand() - 0.5) * 0.02);
-        if (!pool.length) break;
-        pool[0].city = true; cities.push(pool[0]); mine.push(pool[0]);
-      }
+      // The others close by and joined to the capital by the side's own land (Hex.homeCluster); fewer if the land is too broken.
+      let cl = null;
+      for (let k = opts.cities; k > 1 && !cl; k--)
+        cl = H.homeCluster({ nb: nbs, dist, rand, n: k, capital: cap, pool: list.filter((t) => t.land && !G.pent[t.gi] && !t.city && dist(cap, t) <= 4),
+          walk: (t) => !G.pent[t.gi] && !t.owner, ok: (c) => cities.every((o) => o === cap || dist(o, c) >= 3) });
+      for (const c of cl ? cl.cities.slice(1) : []) { c.city = true; cities.push(c); mine.push(c); }
       for (const c of mine) { c.owner = p; for (const x of nbs(c)) if (x.land && !x.city) x.owner = p; }
+      for (const t of cl ? cl.path : []) t.owner = p;
     });
     // Wild cities, spread over the rest of the land.
     const wantWild = (opts.wild || 0) * 4;
@@ -100,13 +114,14 @@ DEPENDENCIES: globe-geo.js (window.Globe), hexgrid.js (window.Hex) for neighbour
         }
       }
     };
-    patch("hill", Math.round(list.length / 55), 3);
-    patch("forest", Math.round(list.length / 45), 4);
-    for (let i = 0; i < seats.length; i++) { const spots = plain().filter((t) => !t.owner); if (spots.length) pick(spots).terrain = "ruins"; }
+    const fillTo = (kind, share, maxLen) => { for (let i = 0; i < 400 && list.filter((t) => t.terrain === kind).length < share * list.length; i++) patch(kind, 1, maxLen); };
+    if (CU.hills != null) fillTo("hill", CU.hills, 3); else patch("hill", Math.round(list.length / 55), 3);
+    if (CU.forests != null) fillTo("forest", CU.forests, 4); else patch("forest", Math.round(list.length / 45), 4);
+    for (let i = 0; i < (CU.ruins === false ? 0 : seats.length); i++) { const spots = plain().filter((t) => !t.owner); if (spots.length) pick(spots).terrain = "ruins"; }
 
     // Starting farms: one in the fields around each wild city, and around every other home city.
     const homes = cities.filter((c) => c.owner);
-    for (const c of wild.concat(homes.filter((_, i) => i % 2 === 0))) {
+    for (const c of CU.farms === false ? [] : wild.concat(homes.filter((_, i) => i % 2 === 0))) {
       const fields = list.filter((t) => t.land && !t.city && t.terrain === "plain" && !t.building && dist(t, c) === 2);
       if (fields.length) { const f = pick(fields); f.building = "farm"; f.ready = true; }
     }

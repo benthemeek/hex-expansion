@@ -35,14 +35,15 @@ DEPENDENCIES: none.
     compact: 1,       // value of keeping its land in one compact block
     reach: 1,         // value of pushing a line of land toward a city it can see (to siege it and starve its area)
     frontier: 0.3,    // value of pushing into unexplored land (to find cities)
+    spear: 0,         // value of a thin spearhead of land pushed toward a city or the unknown (instead of filling in edges)
     expert: false,    // the Expert's extra planning (see ai.js)
   };
   const STYLES = {
     balanced: { label: "Balanced", level: "Medium", about: "The original computer: a bit of everything.", dials: {} },
     explorer: {
-      label: "Explorer", level: "Easy",
-      about: "Races for wild land and empty cities, builds harbours and ships early to reach islands, scouts with towers, and avoids fights it isn't sure to win.",
-      dials: { reach: 2.2, frontier: 1, compact: 0.3, wild: 1.6, enemy: 0.6, minOdds: 0.5, minSiege: 0.45, harbour: 1.8, ships: 1.6, scout: true, place: 0.7, farms: 1.2, bombAt: 18, bombMin: 25 },
+      label: "Explorer", level: "Medium",
+      about: "Races for wild land and empty cities, pushing thin spearheads toward them and into unexplored land, builds harbours and ships early to reach islands, scouts with towers, and avoids fights it isn't sure to win.",
+      dials: { reach: 2.2, frontier: 2, spear: 1, compact: 0.3, wild: 1.6, enemy: 0.6, minOdds: 0.5, minSiege: 0.45, harbour: 1.8, ships: 1.6, scout: true, place: 0.7, farms: 1.2, bombAt: 18, bombMin: 25 },
     },
     aggressive: {
       label: "Aggressive", level: "Medium",
@@ -50,7 +51,7 @@ DEPENDENCIES: none.
       dials: { enemy: 1.6, siege: 1.3, minOdds: 0.2, minSiege: 0.2, place: 1.4, guard: 0.9, farms: 1, tower: 5, bombAt: 10, bombMin: 10, bombChoke: 0.8, investAt: 14, wild: 1.1 },
     },
     turtle: {
-      label: "Turtle", level: "Medium",
+      label: "Turtle", level: "Easy",
       about: "Guards its cities with armies and towers, fills its land with farms and barracks, never moves a guard and only attacks at good odds.",
       dials: { reach: 0.5, guard: 2.5, tower: 16, farms: 2.5, enemy: 0.7, minOdds: 0.45, minSiege: 0.45, siege: 0.8, place: 0.6, pickup: false, investAt: 6, bombMin: 20 },
     },

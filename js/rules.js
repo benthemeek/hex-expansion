@@ -38,8 +38,8 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
   // Map sizes: radius (hexes from centre to edge), home cities per seat, wild cities per quarter of the map.
   const SIZES = {
     small: { name: "Small", radius: 9, globe: 5, cities: 3, wild: 2, turns: 50 },        // turns = the usual turn limit
-    medium: { name: "Medium", radius: 13, globe: 7, cities: 4, wild: 3, turns: 75 },    // globe = ball size on the Globe shape
-    large: { name: "Large", radius: 18, globe: 10, cities: 5, wild: 5, turns: 100 },    // (252 / 492 / 1002 tiles)
+    medium: { name: "Medium", radius: 13, globe: 7, cities: 3, wild: 3, turns: 75 },    // cities = home cities per side (3 on every size)    // globe = ball size on the Globe shape
+    large: { name: "Large", radius: 18, globe: 10, cities: 3, wild: 5, turns: 100 },    // (252 / 492 / 1002 tiles)
   };
   const NAMES = { 0: "No-man's land", 1: "Blue", 2: "Red", 3: "Orange", 4: "Purple", 5: "the wild" };
   const NAMES0 = Object.assign({}, NAMES);        // the usual names; a historical scenario renames the sides (France, Britain, ...)
@@ -56,10 +56,12 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     const shape = opts.shape === "globe" ? "globe" : "flat";
     const layout = opts.layout === "random" && shape === "flat" ? "random" : "mirror";   // flat maps: mirrored quarters, or random quarters
     const map = sc ? window.Scenarios.makeMap(sc.id)
-      : H.makeMap(seed, { radius: Z.radius, cities: Z.cities, wild: Z.wild, globe: shape === "globe" ? Z.globe : 0, seats: order, layout });
+      : H.makeMap(seed, { radius: Z.radius, globe: shape === "globe" ? Z.globe : 0, seats: order, layout, custom: opts.custom || null,
+          cities: opts.custom && opts.custom.homes ? opts.custom.homes : Z.cities,                 // a custom map can change the home cities per side
+          wild: opts.custom && opts.custom.wild != null ? opts.custom.wild : Z.wild });             // and the wild cities per quarter
     // Seats that are off leave their cities to the wild; all unclaimed land is the wild's.
     for (const t of map.list) if (t.land && (!t.owner || !order.includes(t.owner))) t.owner = WILD;
-    const g = { seed, size, shape, layout, scenario: sc ? sc.id : "", fogOff: !!opts.fogOff, fov: !!opts.fov, seats, order, out: {}, map, turn: 1, current: order[0], winner: 0, log: [], players: {}, lastRoll: null,
+    const g = { seed, size, shape, layout, custom: sc ? null : opts.custom || null, scenario: sc ? sc.id : "", fogOff: !!opts.fogOff, fov: !!opts.fov, seats, order, out: {}, map, turn: 1, current: order[0], winner: 0, log: [], players: {}, lastRoll: null,
       startedAt: Date.now(), history: [],   // when the game began (game clock) and each turn's numbers per side (end-of-game charts, Turns.record)
       turnLimit: opts.turnLimit > 0 ? opts.turnLimit : 0 };
     order.forEach((p, i) => { g.players[p] = { bank: Math.round(SETTINGS.lateBonus * i / (order.length - 1)), gained: 0, supply: 0 }; });
@@ -94,6 +96,12 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     for (const t of g.map.list) if (t.owner === WILD) t.cut = t.supplied ? 0 : Math.max(t.cut, 1);
   }
 
+  // A historical scenario can give a side extra income every turn (scenario.bonus = { seat: amount }).
+  function scenarioBonus(g, p) {
+    const sc = g.scenario && typeof window !== "undefined" && window.SCENARIOS && window.SCENARIOS[g.scenario];
+    return (sc && sc.bonus && sc.bonus[p]) || 0;
+  }
+
   function stats(g, p) {
     let land = 0, supplied = 0, cities = 0, homes = 0, armies = 0, ruins = 0;
     for (const t of g.map.list) {
@@ -108,7 +116,8 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     armies += S.count(g, p);                                    // ships are armies too
     const farms = B.count(g, p, "farm"), barracks = B.count(g, p, "barracks");
     const income = SETTINGS.baseIncome + cities * SETTINGS.cityIncome + homes * SETTINGS.homeBonus
-      + farms * SETTINGS.farmIncome + ruins * SETTINGS.ruinsIncome;
+      + farms * SETTINGS.farmIncome + ruins * SETTINGS.ruinsIncome
+      + (cities ? scenarioBonus(g, p) : 0);                     // historical scenarios: a squeezed side's extra income each turn (allies' money)
     const byLand = !g.scenario;                                 // historical scenarios: land gives no armies (vast Russia would swamp everyone)
     const armyIncome = cities * SETTINGS.cityArmies + (byLand ? Math.floor(supplied / SETTINGS.landPerArmy) : 0) + barracks * SETTINGS.barracksArmies;
     const cap = cities * SETTINGS.capCity + farms * SETTINGS.capFarm + (byLand ? Math.floor(land / SETTINGS.capLand) : 0);

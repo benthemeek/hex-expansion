@@ -50,6 +50,37 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
     for (let i = 0; i < n; i += 1) if (i % 2 === 0 || n === 2) box(g, x - w / 2 + step * (i + 0.5), y, step, 1.8, 1.2, cls);
   }
 
+  // A simple dock: a low flat deck with upright posts standing just outside its corners, rising above it (front at y).
+  function dock(g, x, y) {
+    const bx = 6 * 0.6, by = 6 * TILT_UP;                       // how far the deck's back edge sits up and right
+    box(g, x - 8.9 + bx, y - by, 1.6, 5, 1.6, "wood");          // back posts first (behind the deck)
+    box(g, x + 8.9 + bx, y - by, 1.6, 5, 1.6, "wood");
+    box(g, x, y - 1.5, 16, 1.3, 6, "wood");                     // the deck, just above the water
+    box(g, x - 8.9, y, 1.6, 5, 1.6, "wood");                    // front posts
+    box(g, x + 8.9, y, 1.6, 5, 1.6, "wood");
+  }
+
+  // Which ruins picture (full graphics): "fort" (a square fort with a broken front wall, the default) or "columns".
+  // Pick with ?ruins=columns in the address, or localStorage ruinStyle; kept so the two can be compared.
+  const RUIN_STYLE = (() => { try { return new URLSearchParams(location.search).get("ruins") || localStorage.getItem("ruinStyle") || "fort"; } catch (e) { return "fort"; } })();
+
+  // A small square fort seen from above, with smooth wall tops: back, left and right walls round a courtyard, the front wall broken through
+  // (one piece standing, one sheared off on a slant, a block of rubble in the gap).
+  function fortRuin(g, x, y) {
+    const D = 9, t = 1.6, h = 6, W = 18, gy = y + 6;
+    const bx = x + (D - t) * 0.6, by = gy - (D - t) * TILT_UP;
+    box(g, bx, by, W, h, t, "ruin");                                                          // back wall
+    box(g, x - W / 2 + t / 2, gy, t, h, D, "ruin");                                           // left wall
+    box(g, x + W / 2 - t / 2, gy, t, h, D, "ruin");                                           // right wall
+    box(g, x - W / 2 + 3.5, gy, 7, h, t, "ruin");                                             // front wall, left piece
+
+    const l = x + 2.5, r = x + W / 2, dx = t * 0.6, dy = t * TILT_UP, lo = 2.4;               // front wall, right piece: slanted
+    el("polygon", { points: P([[r, gy], [r + dx, gy - dy], [r + dx, gy - h - dy], [r, gy - h]]), class: "ruin dark" }, g);
+    el("polygon", { points: P([[l, gy - lo], [r, gy - h], [r + dx, gy - h - dy], [l + dx, gy - lo - dy]]), class: "ruin lit" }, g);
+    el("polygon", { points: P([[l, gy], [r, gy], [r, gy - h], [l, gy - lo]]), class: "ruin" }, g);
+    box(g, x, gy + 0.6, 3, 1.4, 2, "ruin");                                                   // rubble in the gap
+  }
+
   const DRAW = {
     city(g, x, y, o) {
       if (window.SIMPLE_GFX) {                             // simple graphics: a keep (trapezoid) behind a single wall with a door
@@ -59,22 +90,16 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
         el("path", { d: `M${x - 2.4},${y + 7} v-3.4 a2.4,2.4 0 0 1 4.8,0 v3.4 Z`, class: "gate" }, g);
         return;
       }
-      if (o.dock) {                                         // port city: a little wooden dock in front
-        box(g, x + 5, y + 9, 14, 1.5, 6, "wood");
-        for (const dx of [-1, 5, 11]) box(g, x + dx, y + 10.5, 1.6, 3, 1.5, "wood");
-      }
-      // A castle: a tall keep with a flag at the back, a curtain wall with a gate, two corner towers, all battlemented.
+      if (o.dock) dock(g, x + 9, y + 15);                   // port city: a little wooden dock in front
+      // A castle: a tall keep with a flag at the back, a curtain wall with a gate and two corner towers (smooth tops).
       const m = o.home ? "gold" : "stone";                  // starting cities (capitals) are gold
       box(g, x, y - 1, 8, 13, 5, m);                        // keep
-      merlons(g, x, y - 14, 8, m);
       el("path", { d: `M${x + 1.5},${y - 15} V${y - 22}`, class: "mast" }, g);                        // flagpole
       el("polygon", { points: P([[x + 1.5, y - 22], [x + 8, y - 20.2], [x + 1.5, y - 18.4]]), class: "flag flag-" + (o.side || "p0") }, g);
       box(g, x, y + 5, 20, 5, 4, m);                        // curtain wall
-      merlons(g, x, y, 20, m);
       el("path", { d: `M${x - 2.2},${y + 5} v-2.6 a2.2,2.2 0 0 1 4.4,0 v2.6 Z`, class: "gate" }, g);  // gate
       for (const tx of [x - 10, x + 10]) {                  // corner towers, taller than the wall
         box(g, tx, y + 6, 5.5, 10, 3.5, m);
-        merlons(g, tx, y - 4, 5.5, m);
         el("rect", { x: tx - 0.6, y: y - 1, width: 1.2, height: 2.6, class: "gate" }, g);         // arrow slit
       }
     },
@@ -107,9 +132,9 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
       mountain(g, x - 5, y + 4, 17, 15);
       mountain(g, x + 6, y + 5, 14, 11);
     },
-    forest(g, x, y) {                                      // pine trees: a trunk and three stacked, narrowing tiers
+    forest(g, x, y) {                                      // two pine trees: a trunk and three stacked, narrowing tiers
       if (window.SIMPLE_GFX) { peak(g, x, y + 4, 12, 13, "tree"); return; }   // simple graphics: one plain tree
-      for (const [dx, dy, k] of [[-7, -1, 0.85], [7, 0, 0.9], [0, 5, 1]]) {
+      for (const [dx, dy, k] of [[-5, 0, 0.85], [5, 4, 1.1]]) {          // two trees, the front one a little bigger
         const bx = x + dx, by = y + dy;
         el("path", { d: `M${bx},${by - 1} v4`, class: "trunk" }, g);
         for (const [up, w, h] of [[0, 10, 7], [4.5, 7.6, 6.5], [8.5, 5, 6]]) peak(g, bx, by - up * k, w * k, h * k, "tree");
@@ -121,10 +146,21 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
         el("rect", { x: x + 2, y: y - 3, width: 6, height: 7, class: "ruin" }, g);
         return;
       }
-      box(g, x - 7, y + 3, 5, 8, 3, "ruin");
-      box(g, x + 1, y + 4, 4, 4, 3, "ruin");
-      box(g, x + 8, y + 2, 4, 6, 3, "ruin");
-      box(g, x - 2, y + 6, 14, 2, 4, "ruin");
+      if (RUIN_STYLE === "fort") return fortRuin(g, x, y);
+      // Old columns on a plain stone slab (smaller than a castle): two standing with a beam across them, one broken halfway and a stump.
+      box(g, x, y + 7, 19, 2, 7, "ruin");                                                       // slab
+      const col = (cx, h, broken) => {                                                          // a column standing on the slab
+        const by = y + 4.6;
+        box(g, cx, by, 3.4, 1, 2.2, "ruin");                                                    // base
+        if (!broken) { box(g, cx, by - 1, 2.4, h - 2, 1.6, "ruin"); box(g, cx, by - h + 1, 3.6, 1.2, 2.4, "ruin"); return; }
+        const l = cx - 1.2, r = cx + 1.2, t = by - 1 - h, cut = Math.min(2.4, h * 0.4);         // broken: sheared off on a slant
+        el("polygon", { points: P([[r, by - 1], [r + 1, by - 1.9], [r + 1, t + cut - 0.9], [r, t + cut]]), class: "ruin dark" }, g);
+        el("polygon", { points: P([[l, t], [l + 1, t - 0.9], [r + 1, t + cut - 0.9], [r, t + cut]]), class: "ruin lit" }, g);   // the slanted cut face
+        el("polygon", { points: P([[l, by - 1], [r, by - 1], [r, t + cut], [l, t]]), class: "ruin" }, g);
+      };
+      col(x - 6, 10); col(x - 1.5, 10);
+      box(g, x - 3.75, y - 5.4, 8, 1.6, 2.6, "ruin");                                           // beam across the two
+      col(x + 3.5, 5.5, true); col(x + 7.5, 2.5, true);
     },
     waves(g, x, y) {
       el("path", { d: `M${x - 10},${y - 2} q3,-3 6,0 t6,0 M${x - 2},${y + 4} q3,-3 6,0 t6,0`, class: "wave" }, g);
@@ -137,7 +173,6 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
       let d = "";
       for (let i = -2; i <= 2; i++) d += `M${x - 12 + Math.abs(i) * 2.5},${y + i * 2.6} H${x + 12 - Math.abs(i) * 2.5} `;
       el("path", { d, class: "farm" }, g);
-      box(g, x + 8, y - 3, 4, 4, 3, "barn");
     },
     barracks(g, x, y) {
       if (window.SIMPLE_GFX) {                             // simple graphics: a brown tent with a black doorway
@@ -148,6 +183,7 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
       box(g, x, y + 3, 16, 6, 6, "wood");
       el("polygon", { points: P([[x - 8, y - 3], [x + 8, y - 3], [x + 11.6, y - 6.3], [x - 4.4, y - 6.3]]), class: "roof" }, g);
       el("path", { d: `M${x - 6},${y - 5} V${y - 14} l6,2 l-6,2`, class: "flag" }, g);
+      el("rect", { x: x - 1.5, y: y - 0.8, width: 3, height: 3.8, class: "gate" }, g);         // a small black door
     },
     harbour(g, x, y) {
       if (window.SIMPLE_GFX) {                             // simple graphics: a brown building, a black door and an anchor sign
@@ -156,10 +192,11 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
         el("path", { d: `M${x + 3},${y - 6} v7 M${x + 0.8},${y - 4} h4.4 M${x + 0.2},${y - 1.5} q2.8,3.4 5.6,0`, class: "anchor" }, g);
         return;
       }
-      box(g, x - 3, y + 5, 16, 2, 6, "wood");                // pier
-      box(g, x - 9, y + 5, 2, 5, 2, "wood");
-      box(g, x + 3, y + 5, 2, 5, 2, "wood");
-      el("path", { d: `M${x + 6},${y - 11} v12 M${x + 2},${y - 7} h8 M${x},${y - 3} q6,7 12,0`, class: "anchor" }, g);
+      // A wooden building with a door and an anchor sign (the simple picture with depth), and a dock in front.
+      box(g, x - 2, y + 2, 15, 12, 5, "wood");
+      el("rect", { x: x - 8, y: y - 4, width: 4, height: 6, class: "gate" }, g);
+      el("path", { d: `M${x + 1},${y - 8} v7 M${x - 1.2},${y - 6} h4.4 M${x - 1.8},${y - 3.5} q2.8,3.4 5.6,0`, class: "anchor", style: "stroke-width:1.1" }, g);
+      dock(g, x + 4, y + 10);
     },
     tower(g, x, y) {
       if (window.SIMPLE_GFX) {                             // simple graphics: a tall stone block, a black door and a small black window
@@ -168,9 +205,10 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
         el("rect", { x: x - 1.2, y: y - 13, width: 2.4, height: 2.6, class: "gate" }, g);
         return;
       }
-      box(g, x, y + 3, 6, 15, 4, "stone");
-      box(g, x, y - 12, 9, 3, 5, "stone");
-      el("path", { d: `M${x},${y - 17} V${y - 21} l5,1.5 l-5,1.5`, class: "flag" }, g);
+      // The simple tower with depth: a tall stone block, a black door and a small black window.
+      box(g, x - 1, y + 5, 8, 21, 4, "stone");
+      el("rect", { x: x - 2.6, y: y + 0.5, width: 3.2, height: 4.5, class: "gate" }, g);
+      el("rect", { x: x - 2.2, y: y - 13, width: 2.4, height: 2.6, class: "gate" }, g);
     },
   };
 

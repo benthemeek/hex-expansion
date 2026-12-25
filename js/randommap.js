@@ -4,7 +4,7 @@ ROLE: Library (used by hexgrid.js makeMap when the layout is "random")
 PURPOSE: Makes a flat map with no symmetry: the map is split into four quarters (one per seat) and each quarter gets the
          same amounts of water, hills, forest, ruins, home cities, wild cities and starting farms, but in its own random
          places. Fair in totals, different in shape.
-INPUT: RandomMap.make(seed, opts {radius, cities, wild}) — the same size options hexgrid.js makeMap gets.
+INPUT: RandomMap.make(seed, opts {radius, cities, wild, custom}) (custom: New game > Map options {water, hills, forests (shares), ruins, farms}; null = usual amounts) — the same size options hexgrid.js makeMap gets.
 OUTPUT: window.RandomMap = {make} -> a map {radius, tiles, list, kind: "Random quarters"} in the same form as hexgrid.js
         makes (tiles with land, terrain, owner, city, home, building, body, shore, ...). Seat i+1 starts in quarter i:
         Blue top-left, Red bottom-right, Orange top-right, Purple bottom-left. Lines through the centre stay land.
@@ -20,6 +20,7 @@ DEPENDENCIES: hexgrid.js (window.Hex: key, neighbours, distance, rng).
       const map = build(rand, opts);
       if (map) return map;
     }
+    if (opts.custom && opts.custom.water != null) return make(seed, Object.assign({}, opts, { custom: Object.assign({}, opts.custom, { water: null }) }));   // custom water left no room: usual water, all the cities
     return build(rand, Object.assign({}, opts, { wild: 0, cities: Math.max(2, opts.cities - 1) }));
   }
 
@@ -44,16 +45,18 @@ DEPENDENCIES: hexgrid.js (window.Hex: key, neighbours, distance, rng).
     const keep = new Set();                         // island hexes that must stay land
 
     // The amounts every quarter gets (chosen once, so all four match).
-    const size = Q[0].length;
-    const waterHexes = Math.round(size * (0.14 + rand() * 0.14));
+    const size = Q[0].length, C = opts.custom || {};   // custom map: {water, hills, forests (shares of the map), ruins, farms}
+    const waterHexes = Math.round(size * (C.water != null ? C.water : 0.14 + rand() * 0.14));
     const lakes = 2 + Math.floor(rand() * 3);
     const island = rand() < 0.6;
-    const hillHexes = Math.round(size * (0.04 + rand() * 0.03));
-    const forestHexes = Math.round(size * (0.05 + rand() * 0.04));
+    const hillHexes = Math.round(size * (C.hills != null ? C.hills : 0.04 + rand() * 0.03));
+    const forestHexes = Math.round(size * (C.forests != null ? C.forests : 0.05 + rand() * 0.04));
 
     // Islands: a small piece of land in open water, with a wild city on it (one per quarter, or none).
     const islandCities = [];
-    if (island) {
+    const styled = window.WaterStyles && C.waterStyle && C.waterStyle !== "mixed";
+    if (styled) map.kind = { lakes: "Random quarters, lakes", rivers: "Random quarters, rivers", seas: "Random quarters, seas and islands" }[C.waterStyle];
+    if (island && !styled) {
       for (const part of Q) {
         const spots = part.filter((t) => list.every((x) => H.distance(x, t) > 2 || x.quarter === t.quarter) && H.distance(t, { q: 0, r: 0 }) <= R - 3);
         if (!spots.length) return null;
@@ -64,8 +67,17 @@ DEPENDENCIES: hexgrid.js (window.Hex: key, neighbours, distance, rng).
       }
     }
 
+    // A water style (waterstyles.js): each quarter shaped on its own, to the same amount of water.
+    if (styled) Q.forEach((part, qi) => window.WaterStyles.shape(C.waterStyle, {
+      list, rand, nb, zone: (t) => t.quarter === qi, keep: (t) => keep.has(t.key), set: (t, v) => { t.land = v; },
+      edgeDist: (t) => R - H.distance(t, { q: 0, r: 0 }), ringWidth: R >= 18 ? 2 : 1,
+      target: Math.round(size * (C.water != null ? C.water : window.WaterStyles.share(C.waterStyle))),
+      riverEnds: () => { const s = part.filter((t) => R - H.distance(t, { q: 0, r: 0 }) <= 1); return s.length ? [pick(s), (t) => H.distance(t, { q: 0, r: 0 })] : null; },
+      wipe: (t) => t.quarter === qi || t.quarter === -1, homeShare: 0.85,
+      homeSeeds: () => { const s = part.filter((t) => R - H.distance(t, { q: 0, r: 0 }) >= 3 && H.distance(t, { q: 0, r: 0 }) >= 3); return s.length ? [pick(s)] : []; },
+    }));
     // Lakes: blobs grown inside each quarter until it has its share of water.
-    for (const part of Q) {
+    for (const part of styled ? [] : Q) {
       let water = part.filter((t) => !t.land).length;
       for (let i = 0; i < lakes && water < waterHexes; i++) {
         const goal = i === lakes - 1 ? waterHexes : water + Math.round((waterHexes - water) / (lakes - i));
@@ -118,9 +130,13 @@ DEPENDENCIES: hexgrid.js (window.Hex: key, neighbours, distance, rng).
     const minD = R >= 13 ? 5 : 4;
     const homes = [];
     for (let i = 0; i < 4; i++) {
+      // Close together and joined by the side's own land (Hex.homeCluster); the first is the gold capital.
       const spots = Q[i].filter((t) => t.land && !keep.has(t.key) && Math.abs(xOf(t)) >= 3 && Math.abs(t.r) >= 2);
-      const got = place(spots, opts.cities, minD);
-      if (got.length < opts.cities) return null;
+      const cl = H.homeCluster({ nb, dist: H.distance, rand, n: opts.cities, pool: spots, walk: (t) => t.quarter === i && !keep.has(t.key),
+        ok: (c) => cities.every((o) => H.distance(o, c) >= minD - 1) });
+      if (!cl) return null;
+      const got = cl.cities;
+      for (const t of cl.path) t.owner = i + 1;
       got.forEach((c, j) => {
         c.city = true; c.home = j === 0; c.owner = i + 1;
         for (const n of nb(c)) if (n.land && !n.city) n.owner = i + 1;
@@ -156,14 +172,15 @@ DEPENDENCIES: hexgrid.js (window.Hex: key, neighbours, distance, rng).
     }
     grow("hill", hillHexes, 3);
     grow("forest", forestHexes, 4);
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < (C.ruins === false ? 0 : 4); i++) {
       const spots = Q[i].filter((t) => t.land && !t.city && !t.owner && t.terrain === "plain" && homes[i].every((c) => H.distance(c, t) >= 3));
+      if (!spots.length && styled) continue;                          // a crowded island map: no fort ruin here rather than no map
       if (!spots.length) return null;
       pick(spots).terrain = "ruins";
     }
 
     // Starting farms (working buildings): one in the fields around each wild city, and around half of the home cities.
-    for (const c of wild.concat(homes.flatMap((h) => h.filter((_, j) => j % 2 === 0)))) {
+    for (const c of C.farms === false ? [] : wild.concat(homes.flatMap((h) => h.filter((_, j) => j % 2 === 0)))) {
       const near = (d) => list.filter((t) => t.land && !t.city && t.terrain === "plain" && !t.building && H.distance(t, c) === d && (c === centre || t.quarter === c.quarter));
       const fields = near(2).length ? near(2) : near(3);              // crowded city: a field one step further out
       if (fields.length) { const f = pick(fields); f.building = "farm"; f.ready = true; }
