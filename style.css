@@ -686,3 +686,14 @@ fieldset.setsec.off > *:not(legend) { display: none; }           /* Map options:
   .hexmenu-line.docked { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 44; }
 }
 @media (max-width: 900px) { .dock:has(.hexmenu.docked:not([hidden])) .dock-hint { display: none; } }
+/* Phones: End turn moves into the docked menu (the bar's own End turn hides while the menu is open); the side icons
+   take its place at the right of the bar's row. */
+.dock-seats { display: none; }
+@media (max-width: 900px) {
+  .hexmenu.docked .hm-end { display: flex; grid-column: 1 / -1; padding: 10px; font-size: 16px; font-weight: 800; }
+  .dock-seats { display: inline-flex; gap: 6px; margin-left: auto; }
+  .dock-seats .seaticon { padding: 6px 7px; }
+  .dock-seats .si-person { width: 20px; height: 22px; }
+  .dock:has(.hexmenu.docked:not([hidden])) .dock-end { display: none; }
+}
+@media (max-width: 900px) { .dock-seats + .dock-end { margin-left: 6px; } }

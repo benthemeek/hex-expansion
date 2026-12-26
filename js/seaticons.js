@@ -9,7 +9,7 @@ PURPOSE: The side icons and scoreboards. A little person icon for every side in 
          on the map / cap) and resources (+income). Every scoreboard starts hidden in a new game.
 INPUT: SeatIcons.render(game, info) after every redraw, where info = {stats(p) -> Rules.stats-like numbers,
        who(p) -> "human" / "Expert (Hard)" / a player's name}.
-OUTPUT: window.SeatIcons = {render}; fills #seaticons and #cornerboxes (index.html).
+OUTPUT: window.SeatIcons = {render}; fills #seaticons, #dock-seats (the phone bottom bar) and #cornerboxes (index.html).
 DEPENDENCIES: rules.js (window.Rules.NAMES), style.css (.seaticons / .cornerbox styles, --p1..--p4 colours).
 */
 (function () {
@@ -27,10 +27,15 @@ DEPENDENCIES: rules.js (window.Rules.NAMES), style.css (.seaticons / .cornerbox 
     if (id !== gameId) { gameId = id; shown = new Set(); }     // a new game: every scoreboard starts hidden
     last = { g, info };
     const N = window.Rules.NAMES;
-    box.innerHTML = g.order.map((p) => `<button type="button" class="seaticon${g.out[p] ? " out" : ""}${g.current === p && !g.winner ? " now" : ""}${shown.has(p) ? " open" : ""}" data-p="${p}" title="${N[p]}: ${shown.has(p) ? "hide" : "show"} the scoreboard">${person(p, "si-person")}</button>`).join("");
-    box.querySelectorAll(".seaticon").forEach((b) => {
-      b.onclick = (e) => { e.stopPropagation(); toggle(+b.dataset.p); };
-    });
+    const html = g.order.map((p) => `<button type="button" class="seaticon${g.out[p] ? " out" : ""}${g.current === p && !g.winner ? " now" : ""}${shown.has(p) ? " open" : ""}" data-p="${p}" title="${N[p]}: ${shown.has(p) ? "hide" : "show"} the scoreboard">${person(p, "si-person")}</button>`).join("");
+    // The same icons in the turn bar and in the phone bottom bar (#dock-seats, shown only on narrow screens).
+    for (const host of [box, $("dock-seats")]) {
+      if (!host) continue;
+      host.innerHTML = html;
+      host.querySelectorAll(".seaticon").forEach((b) => {
+        b.onclick = (e) => { e.stopPropagation(); toggle(+b.dataset.p); };
+      });
+    }
     boards();
   }
 
