@@ -697,3 +697,10 @@ fieldset.setsec.off > *:not(legend) { display: none; }           /* Map options:
   .dock:has(.hexmenu.docked:not([hidden])) .dock-end { display: none; }
 }
 @media (max-width: 900px) { .dock-seats + .dock-end { margin-left: 6px; } }
+/* Scoreboard army line: "10/15 (+7)"; the "+" turns red when the cap cuts the new armies */
+.sc-plus { color: #6fdc8c; font-weight: 700; }
+.sc-capped { color: #ff6b5b; font-weight: 700; }
+/* Stop a downward swipe at the top of the page from bouncing or pulling the browser's refresh; the bottom bar
+   ignores swipes entirely (taps still work), so a stray swipe there can't move the page either. */
+html, body { overscroll-behavior: none; }
+@media (max-width: 900px) { .dock { touch-action: none; overscroll-behavior: contain; } }

@@ -41,6 +41,15 @@ DEPENDENCIES: rules.js (window.Rules.NAMES), style.css (.seaticons / .cornerbox 
 
   function toggle(p) { if (shown.has(p)) shown.delete(p); else shown.add(p); if (last) render(last.g, last.info); }
 
+  // Army line: "10/15 (+7)" = armies held (supply + on the map) out of the cap, and the new armies a turn. The cap
+  // counts both, so when there isn't room for all the new ones the "+" shows how many will really come, in red.
+  function armyRow(pl, s) {
+    const total = pl.supply + s.armies, inc = s.armyIncome, gain = Math.max(0, Math.min(inc, s.cap - total));
+    const plus = gain < inc ? `<span class="sc-capped" title="Army cap: only ${gain} of the ${inc} new armies will fit">(+${gain} of ${inc}, capped)</span>`
+      : `<span class="sc-plus">(+${inc})</span>`;
+    return `<div class="sc-row" title="${pl.supply} ready to place, ${s.armies} on the map, cap ${s.cap}, +${inc} new a turn"><b>${total}/${s.cap}</b> ${plus} army supply</div>`;
+  }
+
   // The floating scoreboards, one in each shown side's corner of the map.
   function boards() {
     const host = $("cornerboxes");
@@ -53,7 +62,7 @@ DEPENDENCIES: rules.js (window.Rules.NAMES), style.css (.seaticons / .cornerbox 
         + `<button type="button" class="cb-hide" data-p="${p}" title="Hide">✕</button></div>`
         + (out ? `<div class="sc-out">Out of the game.</div>` :
           `<div class="sc-row"><b>${s.cities}</b> cities</div>`
-          + `<div class="sc-row"><b>${pl.supply}</b> army supply<div class="sc-sub">+${s.armyIncome} a turn · ${s.armies}/${s.cap} on the map</div></div>`
+          + armyRow(pl, s)
           + `<div class="sc-row"><b>${pl.bank}</b> resources (+${s.income})</div>`)
         + `</div>`;
     }).join("");
