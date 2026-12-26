@@ -675,3 +675,14 @@ fieldset.setsec.off > *:not(legend) { display: none; }           /* Map options:
 .hexmenu .hm-end.pulse { animation: pulse 1s ease-in-out infinite; }   /* out of resources or armies: End turn flashes */
 .hexmenu .hm-build u { text-decoration-thickness: 2px; text-underline-offset: 2px; }   /* the key letter */
 .hexmenu .hm-key { font-size: 10px; opacity: .7; border: 1px solid currentColor; border-radius: 3px; padding: 0 3px; margin-left: 2px; }
+
+/* Phones: the hex menu sits at the top of the bottom bar (hexmenu.js moves it into #dock); the gold line runs from
+   the hex down to the bar. Buttons in two columns; the bar's own End turn is right below, so the menu's is hidden. */
+@media (max-width: 900px) {
+  .hexmenu.docked { position: static; width: auto; max-width: none; margin: 0 0 6px; padding: 6px 8px 7px; box-shadow: none; }
+  .hexmenu.docked .hm-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .hexmenu.docked .hm-about { grid-column: 1 / -1; }
+  .hexmenu.docked .hm-end { display: none; }
+  .hexmenu-line.docked { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 44; }
+}
+@media (max-width: 900px) { .dock:has(.hexmenu.docked:not([hidden])) .dock-hint { display: none; } }

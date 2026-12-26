@@ -2,7 +2,7 @@
 MODULE: hexmenu.js
 ROLE: Part (of the game page)
 PURPOSE: The hex menu (the normal layout; ?menu=0 brings back the old Build card instead): after the first click or tap on a hex, a small menu
-         pops up beside it (5 o'clock, two hexes away, with a thin leader line). Its help text starts with what a
+         pops up beside it (5 o'clock, two hexes away, with a thin leader line); on phones it sits at the top of the bottom bar instead. Its help text starts with what a
          second click on the hex does ("Click again to attack", "…to place an army", pick up, siege, place a ship),
          then the details; the eye button at the top right hides the help (remembered on this device). Below it,
          one button per line for every building allowed on that hex and Bombard when that hex can be bombarded,
@@ -116,7 +116,8 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
       b.onclick = (e) => { e.stopPropagation(); const m = b.dataset.info; infoFor = infoFor && infoFor.mode === m ? null : { key: t.key, mode: m }; show(g, p, t, act); };
     });
     box.hidden = false;
-    if (!same) place(true);
+    if (!same || home() !== lastDocked) place(true);
+    lastDocked = box.classList.contains("docked");
   }
 
   function hide() { const box = $("hexmenu"); if (box) box.hidden = true; const ln = $("hexmenu-line"); if (ln) ln.setAttribute("hidden", ""); key = null; }
@@ -126,12 +127,59 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
   // directly above or below the hex. If neither side has room (zoomed in on a phone): when the menu has just opened
   // (auto), the map slides sideways to make room, or zooms out a little if even that can't fit; while the player
   // drags or pinches, the menu hides until there is room again (moving the map then would fight their finger).
-  let nudges = 0;
+  let nudges = 0, lastDocked = false;
+
+  // Phones (up to 900px wide): the menu sits at the top of the bottom bar (#dock) instead of floating over the map,
+  // and the gold line runs from the hex down to the bar. Wider screens: it floats beside the hex (below).
+  const narrow = () => !!$("dock") && window.matchMedia("(max-width: 900px)").matches;
+  function home() {
+    const box = $("hexmenu"), line = $("hexmenu-line"), dock = $("dock"), wrap = $("boardwrap");
+    if (!box || !line) return false;
+    const d = narrow();
+    if (d && box.parentNode !== dock) { dock.insertBefore(box, dock.firstChild); document.body.appendChild(line); }
+    if (!d && box.parentNode !== wrap) { wrap.insertBefore(line, $("cornerboxes")); wrap.insertBefore(box, $("cornerboxes")); }
+    box.classList.toggle("docked", d); line.classList.toggle("docked", d);
+    return d;
+  }
+  window.matchMedia("(max-width: 900px)").addEventListener("change", () => { const box = $("hexmenu"); if (box && !box.hidden) { home(); place(true); } });
+
+  // The thin gold line from the point (px, py) on the menu's edge to the hex's outline (the hex top is about as tall
+  // as it is wide on a flat map, flattened by the tilt, so the outline is treated as an ellipse round its top face).
+  function drawLine(line, cx, cy, rx, ry, px, py) {
+    const dx = px - cx, dy = py - cy, k = 1 / Math.sqrt((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) || 1);
+    const sx = cx + dx * Math.min(1, k), sy = cy + dy * Math.min(1, k);
+    const ln = $("hml"), dot = $("hmdot");
+    ln.setAttribute("x1", sx.toFixed(1)); ln.setAttribute("y1", sy.toFixed(1)); ln.setAttribute("x2", px.toFixed(1)); ln.setAttribute("y2", py.toFixed(1));
+    dot.setAttribute("cx", sx.toFixed(1)); dot.setAttribute("cy", sy.toFixed(1));
+    line.removeAttribute("hidden");   // (an <svg> has no .hidden property: use the attribute)
+  }
+
+  // In the bar: if the bar (now taller) covers the hex, the map slides up so the hex sits just above it; the line
+  // goes from the hex straight down to the bar's top edge, and hides while the hex is under the bar or off screen.
+  function placeDocked(box, line, auto) {
+    box.style.left = box.style.top = ""; box.style.visibility = "visible";
+    const find = () => document.querySelector(`#board g.hex[data-key="${key}"]`);
+    let hex = find();
+    if (!hex) { line.setAttribute("hidden", ""); return; }
+    let h = hex.getBoundingClientRect();
+    const top = $("dock").getBoundingClientRect().top;
+    if (auto === true && h.width > 0 && h.bottom > top - 10 && window.Camera && Camera.panPx) {
+      Camera.panPx(0, top - 10 - h.bottom - h.height * 0.5);
+      hex = find(); if (!hex) { line.setAttribute("hidden", ""); return; }
+      h = hex.getBoundingClientRect();
+    }
+    const cx = h.left + h.width / 2, cy = h.top + h.width * 0.42;
+    if (h.width < 1 || cy > top - 4 || cy < 0 || cx < 0 || cx > window.innerWidth) { line.setAttribute("hidden", ""); return; }
+    const b = box.getBoundingClientRect();
+    drawLine(line, cx, cy, h.width / 2, h.width * 0.4, Math.max(b.left + 10, Math.min(b.right - 10, cx)), top);
+  }
+
   function place(auto) {
     const box = $("hexmenu"), wrap = $("boardwrap");
     if (!box || box.hidden || !key) return;
-    const hex = document.querySelector(`#board g.hex[data-key="${key}"]`);
     const line = $("hexmenu-line");
+    if (home()) return placeDocked(box, line, auto);
+    const hex = document.querySelector(`#board g.hex[data-key="${key}"]`);
     if (!hex) { box.style.visibility = "hidden"; if (line) line.setAttribute("hidden", ""); return; }
     const h = hex.getBoundingClientRect(), w = wrap.getBoundingClientRect();
     if (h.width < 1) { box.style.visibility = "hidden"; if (line) line.setAttribute("hidden", ""); return; }
@@ -161,17 +209,10 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
     }
     y = Math.max(pad, Math.min(w.height - bh - pad, y));
     box.style.left = `${x}px`; box.style.top = `${y}px`;
-    // Leader line: from the nearest point on the menu's edge to the hex's outline (the hex top is about as tall as it is
-    // wide on a flat map, flattened by the tilt, so the outline is treated as an ellipse round the hex's top face).
+    // Leader line: from the nearest point on the menu's edge to the hex's outline.
     if (line) {
-      const cx = hl + h.width / 2, cy = ht + h.width * 0.42, rx = h.width / 2, ry = h.width * 0.4;
-      const px = Math.max(x, Math.min(x + bw, cx)), py = Math.max(y, Math.min(y + bh, cy));
-      const dx = px - cx, dy = py - cy, k = 1 / Math.sqrt((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) || 1);
-      const sx = cx + dx * Math.min(1, k), sy = cy + dy * Math.min(1, k);
-      const ln = $("hml"), dot = $("hmdot");
-      ln.setAttribute("x1", sx.toFixed(1)); ln.setAttribute("y1", sy.toFixed(1)); ln.setAttribute("x2", px.toFixed(1)); ln.setAttribute("y2", py.toFixed(1));
-      dot.setAttribute("cx", sx.toFixed(1)); dot.setAttribute("cy", sy.toFixed(1));
-      line.removeAttribute("hidden");   // (an <svg> has no .hidden property: use the attribute)
+      const cx = hl + h.width / 2, cy = ht + h.width * 0.42;
+      drawLine(line, cx, cy, h.width / 2, h.width * 0.4, Math.max(x, Math.min(x + bw, cx)), Math.max(y, Math.min(y + bh, cy)));
     }
   }
 
