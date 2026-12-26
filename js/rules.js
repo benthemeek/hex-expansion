@@ -16,6 +16,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     cityIncome: 1,      // +this per city held (land itself earns nothing: it's room for armies)
     homeBonus: 2,       // +this more for a gold capital (one per seat), whoever holds it now
     farmIncome: 1,      // +this per working farm held
+    harbourIncome: 1,   // +this per working harbour held (fishing; unlike a farm it adds no army room; not in historical scenarios)
     ruinsIncome: 1,     // +this for held, supplied fort ruins
     shipCost: 2,        // placing a ship on water next to your working harbour or coastal city
     bombCost: 10,       // a bomb: kills one enemy army you can see, anywhere on the map
@@ -114,14 +115,14 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
       if (t.terrain === "ruins" && t.supplied) ruins++;
     }
     armies += S.count(g, p);                                    // ships are armies too
-    const farms = B.count(g, p, "farm"), barracks = B.count(g, p, "barracks");
+    const farms = B.count(g, p, "farm"), barracks = B.count(g, p, "barracks"), harbours = B.count(g, p, "harbour");
     const income = SETTINGS.baseIncome + cities * SETTINGS.cityIncome + homes * SETTINGS.homeBonus
-      + farms * SETTINGS.farmIncome + ruins * SETTINGS.ruinsIncome
+      + farms * SETTINGS.farmIncome + (g.scenario ? 0 : harbours * SETTINGS.harbourIncome) + ruins * SETTINGS.ruinsIncome
       + (cities ? scenarioBonus(g, p) : 0);                     // historical scenarios: a squeezed side's extra income each turn (allies' money)
     const byLand = !g.scenario;                                 // historical scenarios: land gives no armies (vast Russia would swamp everyone)
     const armyIncome = cities * SETTINGS.cityArmies + (byLand ? Math.floor(supplied / SETTINGS.landPerArmy) : 0) + barracks * SETTINGS.barracksArmies;
     const cap = cities * SETTINGS.capCity + farms * SETTINGS.capFarm + (byLand ? Math.floor(land / SETTINGS.capLand) : 0);
-    return { land, supplied, cities, homes, armies, farms, barracks, ruins, income, armyIncome, cap };
+    return { land, supplied, cities, homes, armies, farms, barracks, harbours, ruins, income, armyIncome, cap };
   }
 
   function say(g, text) {

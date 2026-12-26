@@ -13,7 +13,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), loaded first. Tiles carry building (kind 
   const TYPES = {
     farm: { name: "Farm", cost: 4, about: "+1 resource every turn and room for 1 more army on the map. Build on plain land next to one of your cities." },
     barracks: { name: "Barracks", cost: 5, about: "+1 new army every turn. Build next to one of your cities." },
-    harbour: { name: "Harbour", cost: 4, about: "Launch ships from it (like a coastal city): a chain of ships (a sea lane) joined to it lets you attack the shores it reaches. Also sees its water. Build on a shore." },
+    harbour: { name: "Harbour", cost: 4, about: "+1 resource every turn from fishing (but no extra army room). Launch ships from it (like a coastal city): a chain of ships (a sea lane) joined to it lets you attack the shores it reaches. Also sees its water. Build on a shore." },
     tower: { name: "Tower", cost: 3, about: "+1 defence on its hex, like an army standing there (an army can stand on it too: +2). Sees 4 hexes around it (5 on a hill), over forests too." },
   };
   const KINDS = Object.keys(TYPES);

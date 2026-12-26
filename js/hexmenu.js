@@ -6,7 +6,8 @@ PURPOSE: The hex menu (the normal layout; ?menu=0 brings back the old Build card
          second click on the hex does ("Click again to attack", "…to place an army", pick up, siege, place a ship),
          then the details; the eye button at the top right hides the help (remembered on this device). Below it,
          one button per line for every building allowed on that hex and Bombard when that hex can be bombarded,
-         each with a small "i" at its right that shows what it does.
+         each with a small "i" at its right that shows what it does; End turn is always the last button, flashing
+         once resources or armies are at 0. Keys: a building's first letter (F, B, H, T) builds it, X bombards.
          Replaces the side panel's Build card and the phone bar's Build button.
 INPUT: HexMenu.show(game, seat, tile, act) — act(mode) does the action on that tile (mode null = main action,
        "farm"/"barracks"/"harbour"/"tower"/"bomb" = build or bombard); HexMenu.hide(); HexMenu.place() after the
@@ -17,7 +18,7 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const ICON = { farm: "🌾", barracks: "⛺", harbour: "⚓", tower: "🗼" };
+  const ICON = { farm: "🌾", barracks: "⛺", harbour: "⚓🐟", tower: "🗼" };
   let key = null;
   let infoFor = null;
   let lastHtml = "", lastKey = null;       // what the menu showed last, to skip rewriting it when nothing changed                      // the build button whose "i" explanation is open: {key (hex), mode}
@@ -76,7 +77,7 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
     } else if (t.owner === p && t.building) {
       const working = B.working(t, p), name = B.TYPES[t.building].name;
       const what = { farm: `${plus(S.farmIncome, "💰")} a turn · room for ${plus(S.capFarm, "army")}`, barracks: `${plus(S.barracksArmies, "⚔")} a turn`,
-        harbour: "ships can be placed beside it", tower: "+1 defence here, and sees 4 hexes around" }[t.building] || "";
+        harbour: g.scenario ? "ships can be placed beside it (no fishing income in scenarios)" : `${plus(S.harbourIncome, "💰")} a turn (fishing) · ships can be placed beside it`, tower: "+1 defence here, and sees 4 hexes around" }[t.building] || "";
       gives = `<div class="hm-gives"><b>Your ${name.toLowerCase()}</b>: ${working ? what : "not working yet (from your next turn, while supplied)"}</div>`;
     }
     let html = `<div class="hm-top${helpOn ? "" : " hm-compact"}">${icons}${helpOn ? `<div class="hm-text">${gives}${lead}${decorate(main.text || "")}</div>` : ""}</div>`;
@@ -93,11 +94,12 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
         + `<button type="button" class="hm-info${open ? " on" : ""}" data-info="${mode}" title="What does this do?" aria-label="What does this do?">i</button></div>`
         + (open ? `<div class="hm-about">${about}</div>` : "");
     };
-    const row = builds.map(({ k, o }) => item(k, o.ok ? "" : " no", `${ICON[k] || ""} ${B.TYPES[k].name} <b>${B.TYPES[k].cost}</b>`, B.TYPES[k].about));
-    if (bomb.kind === "bomb") row.push(item("bomb", " hm-bomb" + (bomb.ok ? "" : " no"), `💣 Bombard <b>${R.SETTINGS.bombCost}</b>`,
+    const keyed = (name) => `<u>${name[0]}</u>${name.slice(1)}`;      // the underlined first letter is its key (see onKey)
+    const row = builds.map(({ k, o }) => item(k, o.ok ? "" : " no", `${ICON[k] || ""} ${keyed(B.TYPES[k].name)} <b>${B.TYPES[k].cost}</b>`, B.TYPES[k].about));
+    if (bomb.kind === "bomb") row.push(item("bomb", " hm-bomb" + (bomb.ok ? "" : " no"), `💣 Bombard <b>${R.SETTINGS.bombCost}</b> <span class="hm-key">X</span>`,
       "Destroys everything on one enemy hex you can see (its army or ship and its building, never a city) and turns the hex wild. " + bomb.text));
-    // Out of resources or armies: End turn becomes the top option (it replaces the pop-up bar in this layout).
-    if (pl.bank === 0 || pl.supply === 0) row.unshift(`<button type="button" class="hm-build hm-end" data-mode="end" title="End your turn (E)">End turn</button>`);
+    // End turn is always the last option; it flashes once resources or armies run out (it replaces the pop-up bar here).
+    row.push(`<button type="button" class="hm-build hm-end${pl.bank === 0 || pl.supply === 0 ? " pulse" : ""}" data-mode="end" title="End your turn (E)"><u>E</u>nd turn</button>`);
     if (row.length) html += `<div class="hm-row">${row.join("")}</div>`;
     // Same menu for the same hex as last time (a redraw that changed nothing here): leave it alone, so the page has
     // nothing to lay out again; only the buttons are pointed at the latest game state below.
@@ -114,15 +116,18 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
       b.onclick = (e) => { e.stopPropagation(); const m = b.dataset.info; infoFor = infoFor && infoFor.mode === m ? null : { key: t.key, mode: m }; show(g, p, t, act); };
     });
     box.hidden = false;
-    if (!same) place();
+    if (!same) place(true);
   }
 
   function hide() { const box = $("hexmenu"); if (box) box.hidden = true; const ln = $("hexmenu-line"); if (ln) ln.setAttribute("hidden", ""); key = null; }
 
   // Put the menu at the hex's 5 o'clock (below and to the right), at least two hexes away so it never hides the hex
-  // or its neighbours; near the right edge it goes to 7 o'clock (below and to the left) instead. If neither side has
-  // room (a very narrow screen), it goes two hexes below (or above) the hex.
-  function place() {
+  // or its neighbours; near the right edge it goes to 7 o'clock (below and to the left) instead. It is never put
+  // directly above or below the hex. If neither side has room (zoomed in on a phone): when the menu has just opened
+  // (auto), the map slides sideways to make room, or zooms out a little if even that can't fit; while the player
+  // drags or pinches, the menu hides until there is room again (moving the map then would fight their finger).
+  let nudges = 0;
+  function place(auto) {
     const box = $("hexmenu"), wrap = $("boardwrap");
     if (!box || box.hidden || !key) return;
     const hex = document.querySelector(`#board g.hex[data-key="${key}"]`);
@@ -132,14 +137,27 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
     if (h.width < 1) { box.style.visibility = "hidden"; if (line) line.setAttribute("hidden", ""); return; }
     box.style.visibility = "visible";
     const bw = box.offsetWidth, bh = box.offsetHeight, pad = 4;
-    const gapX = Math.max(24, h.width * 2), gapY = Math.max(16, h.height * 0.6);   // two hexes across, a little way down
+    const gapX = Math.max(30, h.width * 2 + 8), gapY = Math.max(16, h.height * 0.6);   // two hexes across, a little way down
     const hl = h.left - w.left, hr = h.right - w.left, ht = h.top - w.top, hb = h.bottom - w.top;
     let x = hr + gapX, y = hb + gapY - h.height;                           // 5 o'clock
     if (x + bw > w.width - pad) x = hl - gapX - bw;                        // no room on the right: 7 o'clock
-    if (x < pad) {                                                         // no room either side: two hexes below, else above
-      x = Math.max(pad, Math.min(w.width - bw - pad, hl + h.width / 2 - bw / 2));
-      y = hb + h.height * 2;
-      if (y + bh > w.height - pad) y = ht - h.height * 2 - bh;
+    if (x < pad) {                                                         // no room either side
+      if (auto === true && nudges < 5 && window.Camera && Camera.panPx) {
+        const outer = nudges === 0;
+        nudges++;
+        const need = h.width + gapX + bw + 2 * pad, cx = w.left + hl + h.width / 2, cy = w.top + ht + h.height / 2;
+        // Too narrow: zoom out just enough. The hex and the two-hex gap shrink with the zoom (3 hex widths); the menu doesn't.
+        if (need > w.width) Camera.zoomAt(Math.max(0.25, Math.min(0.95, ((w.width - bw - 2 * pad - 12) / (3 * h.width)) * 0.95)), cx, cy);
+        else if (nudges > 1) Camera.zoomAt(0.8, cx, cy);                    // sliding was blocked (map edge): zoom out a bit
+        else {                                                              // slide the shorter way: hex left (menu on its
+          const toLeft = w.width - pad - bw - gapX - hr, toRight = pad + bw + gapX - hl;   // right) or hex right (menu on its left)
+          Camera.panPx(Math.abs(toLeft) <= Math.abs(toRight) ? toLeft : toRight);
+        }
+        place(true);                                                        // look again (may nudge once more)
+        if (outer) nudges = 0;
+        return;
+      }
+      box.style.visibility = "hidden"; if (line) line.setAttribute("hidden", ""); return;    // never on top of the hex
     }
     y = Math.max(pad, Math.min(w.height - bh - pad, y));
     box.style.left = `${x}px`; box.style.top = `${y}px`;
@@ -156,6 +174,19 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
       line.removeAttribute("hidden");   // (an <svg> has no .hidden property: use the attribute)
     }
   }
+
+  // Keys while the menu is open: a building's first letter builds it (F, B, H, T), X bombards. (E = End turn and
+  // Esc are handled by game.js.) It presses the menu's own button, so it does exactly what a click would.
+  document.addEventListener("keydown", (e) => {
+    const box = $("hexmenu");
+    if (!box || box.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (document.querySelector("dialog[open]") || ($("cover") && !$("cover").hidden)) return;   // New game screen or Your Turn popup up
+    const k = (e.key || "").toLowerCase();
+    const mode = k === "x" ? "bomb" : Object.keys(window.Buildings.TYPES).find((m) => window.Buildings.TYPES[m].name[0].toLowerCase() === k);
+    const btn = mode && box.querySelector(`button.hm-build[data-mode="${mode}"]`);
+    if (btn) { e.preventDefault(); btn.click(); }
+  });
 
   window.HexMenu = { show, hide, place, newGame: () => { helpOn = true; } };   // a new game: help text shown
 })();

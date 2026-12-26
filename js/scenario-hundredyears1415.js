@@ -20,6 +20,7 @@ DEPENDENCIES: geo-europe.js (window.GEO_EUROPE).
     id: "hundredyears1415",
     name: "Hundred Years' War, 1415",
     about: "The year of Agincourt. Red England holds Calais and Gascony and wants the crown of Blue France; Orange Burgundy and Purple Brittany play both sides. Provence, Lorraine, Spain and the Empire's lands are the wild.",
+    history: "England and France had been fighting on and off since 1337 over who should be King of France. In August 1415 Henry V landed in Normandy, took Harfleur, and on 25 October beat a much larger French army at Agincourt. France was split by civil war between the Armagnacs and the Duke of Burgundy, who sided with England; Brittany, an independent duchy, changed sides when it suited it. By 1420 Henry had been named heir to the French crown. Then Joan of Arc relieved Orléans in 1429 and the tide turned: by 1453 England held only Calais.",
     sides: { 1: "France", 2: "England", 3: "Burgundy", 4: "Brittany", 5: "the neutrals" },
     grid: { lon0: -6.0, lat0: 54.0, dlon: 0.55, dlat: 0.33, cols: 28, rows: 36 },
     turns: 100,

@@ -198,7 +198,11 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
       const ours = new Set();
       for (const x of g.map.list) if (x.owner === p && x.building === "harbour") for (const b of x.shore) ours.add(b);
       const fresh = t.shore.filter((b) => !ours.has(b));
-      if (!fresh.length) return 0;
+      // A harbour also earns +1 resource a turn (fishing), like a farm without the army room: worth building on a quiet
+      // shore while there's time to repay it (not in historical scenarios, where harbours only launch ships).
+      const fishing = g.scenario || (g.turnLimit && g.turnLimit - g.turn < 7)
+        || H.neighbours(g.map, t).some((n) => n.land && seat(n.owner) && n.owner !== p) ? 0 : (stuck ? 7 : 4);
+      if (!fresh.length) return fishing;
       let v = 0;
       for (const c of g.map.list) {
         if (!c.city || c.owner === p || !c.shore.some((b) => fresh.includes(b))) continue;
@@ -206,7 +210,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
         if (H.neighbours(g.map, c).some((n) => n.owner === p)) continue;       // already reachable by land
         v = Math.max(v, seat(c.owner) ? (stuck ? 12 : 0) : 15);                 // wild cities are the prize
       }
-      return v * W.harbour;
+      return Math.max(v * W.harbour, fishing);
     }
     return 0;
   }

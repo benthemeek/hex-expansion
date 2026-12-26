@@ -25,6 +25,7 @@ DEPENDENCIES: geo-europe.js (window.GEO_EUROPE: the outlines, mountains and fore
     id: "europe1805",
     name: "Napoleonic Europe, 1805",
     about: "The War of the Third Coalition. Blue France faces Red Britain, Orange Austria and Purple Russia; Prussia, Spain, the Ottomans and the smaller states are the wild, there to be won.",
+    history: "In 1804 Napoleon crowned himself Emperor of the French. Britain, Austria and Russia joined in the Third Coalition to stop him. On 21 October 1805 Nelson destroyed the French and Spanish fleets at Trafalgar, so France could never invade Britain. On land Napoleon struck first: he trapped an Austrian army at Ulm that same month, took Vienna, and on 2 December crushed the Austrians and Russians together at Austerlitz. By the end of the year Austria had made peace, and Prussia, which had stayed out, would be beaten the next year. Can you do better than the allies did?",
     sides: { 1: "France", 2: "Britain", 3: "Austria", 4: "Russia", 5: "the neutrals" },
     grid: { lon0: -10.5, lat0: 61.0, dlon: 1.4, dlat: 0.8, cols: 37, rows: 32 },
     turns: 100,

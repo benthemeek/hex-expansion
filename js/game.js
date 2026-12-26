@@ -29,6 +29,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   let lastDice = null, fell = [], bannerShown = false;   // bannerShown: the game-over banner has been shown for this game     // the last dice roll shown in the Dice card; attacking armies lost, to animate     // turn timer: seconds per human turn (0 = off), and when the running one ends
 
   const humans = () => g.order.filter((p) => g.seats[p] === "human");
+  const sfx = (k, t) => { if (window.Sounds) window.Sounds.play(k === "siege" ? "attack" : k === "place" && t && !t.land ? "drop" : k); };   // sounds.js (a ship placed on water: drop)
   const isHuman = (p) => g.seats[p] === "human";
   let turnReport = false;                          // experiment: "Your Turn" screen every turn with every side's numbers (setup checkbox, saved on this device)
   try { turnReport = localStorage.getItem("turnReport") === "1"; } catch (e) { /* private mode */ }
@@ -176,11 +177,12 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     if (!want.ok && want.kind !== null) {
       const cost = want.cost || (want.kind === "build" ? window.Buildings.TYPES[want.building].cost : want.kind === "bomb" ? R.SETTINGS.bombCost : 1);
       const needsArmy = ["place", "attack", "siege"].includes(want.kind);
-      if (g.players[p].bank < cost) flash("💰 0", true);
-      else if (needsArmy && g.players[p].supply < 1) flash("⚔ 0", true);
+      if (g.players[p].bank < cost) { flash("💰 0", true); sfx("buzz"); }
+      else if (needsArmy && g.players[p].supply < 1) { flash("⚔ 0", true); sfx("buzz"); }
     }
     if (online) {                             // online: the server carries out the move; its news brings the result
       if (!want.ok) return;
+      sfx(kind, t);
       pending = true; drawOver();
       Net.post(`/api/games/${online.id}/act`, { key: t.key, mode: buildMode, rollAll: $("rollall").checked }).then((r) => {
         pending = false;
@@ -202,6 +204,8 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     const after = g.players[p].bank;
     if (after < before && after >= 1 && after <= 3) flash(after);
     if (done) {
+      sfx(kind, t);
+      if (done === "siege" && window.Sounds) window.Sounds.play("capture", 0.3);   // the city fell: a short cheer after the ram
       draw();
       Board.spent($("board"), t.key, p, after - before, g.players[p].supply - supplyBefore, after, g.players[p].supply);   // show what the click spent
     } else drawOver();
@@ -219,6 +223,8 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     if (window.Turns) window.Turns.record(g);        // the final numbers become the charts' last point
     window.EndChart.draw($("wbchart"), g);
     $("winbanner").hidden = false;
+    const mine = online ? (online.me ? [online.me] : []) : humans();     // cheer if a human here won, boo if humans lost
+    if (mine.length) sfx(w > 0 && mine.includes(w) ? "win" : w > 0 ? "lose" : "");
   }
 
   // Keep the roll just made (if any) for the Dice card, and any attacking army it cost for the animation.
@@ -287,6 +293,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     if (g.winner) { busy = false; return draw(); }
     if (!isHuman(g.current)) return startAi();
     busy = false;
+    sfx("yourturn");                                 // a trumpet call: a person's turn begins
     if (humans().length > 1 && lastHuman && lastHuman !== g.current) {
       yourTurn(g.current, `${R.NAMES[g.current]}: pass the screen, then click OK to start.`);
     } else if (turnReport) yourTurn(g.current, `${R.NAMES[g.current]}: turn ${g.turn}.`);
@@ -327,6 +334,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     const did = m && R.act(g, g.current, m.tile, m.mode);
     if (did) {
       if (did === "bomb") fell.push(Object.assign({ boom: true }, g.lastBomb)); else noteRoll(1);
+      if (did === "attack" || did === "siege" || did === "miss" || did === "bomb") sfx(did === "bomb" ? "bomb" : "attack");   // computer attacks are heard too (not its placing or picking up)
       draw();
       setTimeout(() => aiStep(game), demo() ? DEMO_DELAY : AI_DELAY);
       return;
@@ -355,6 +363,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     const code = [1, 2, 3, 4].map((p) => LETTER[seatValue(p)] || "-").join("");
     history.replaceState(null, "", `?seed=${seed}&size=${g.size}&seats=${code}&limit=${g.turnLimit}` + (g.shape === "globe" ? "&shape=globe" : "") + (g.layout === "random" ? "&layout=random" : "") + (g.scenario ? `&scenario=${g.scenario}` : "") + (g.custom && window.MapOptions ? `&map=${window.MapOptions.code(g.custom)}` : "") + (g.fogOff ? "&fog=off" : "") + (g.fov ? "" : "&fov=off") + (turnSecs ? `&timer=${turnSecs}` : "") + (menuUI ? "" : "&menu=0"));
     Camera.resetFingers(); Camera.setWorld(Board.worldBox(g)); globeSpin();
+    if (window.ScenarioInfo) window.ScenarioInfo.howto(g.scenario);
     next();
   }
 
@@ -368,12 +377,14 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
       const myTurnBefore = online && g && online.started && g.current === online.me && !g.winner;
       online = { id, me: view.me, names: view.names, started: view.started, timer: view.timer };
       g = Net.rebuild(view.game);
-      if (first) { Camera.setWorld(Board.worldBox(g)); globeSpin(); first = false; }
+      if (first) { Camera.setWorld(Board.worldBox(g)); globeSpin(); first = false; if (window.ScenarioInfo) window.ScenarioInfo.howto(g.scenario); }
       const spent = [];
       for (const e of view.events) {
         for (let i = 0; i < (e.rolls || []).length; i++) { const r = e.rolls[i]; lastDice = Object.assign({ rolls: i + 1 }, r); fell.push(...r.fell); }
         if (e.bomb) fell.push(Object.assign({ boom: true }, e.bomb));
         if (e.by === online.me && e.dBank !== undefined && e.key) spent.push(e);
+        if (e.by === online.me && e.kind === "siege" && window.Sounds) window.Sounds.play("capture", 0.3);   // you took a city
+        if (e.by !== online.me && ["attack", "siege", "miss", "bomb"].includes(e.kind)) sfx(e.kind === "bomb" ? "bomb" : "attack");   // others' attacks are heard too
       }
       g.lastRoll = lastDice;                  // the last roll you could see, drawn over its hex
       if (hover) hover = g.map.tiles.get(hover.key) || null;
@@ -385,6 +396,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
       }
       const myTurn = online.started && g.current === online.me && !g.winner;
       if (myTurn && !myTurnBefore) {
+        sfx("yourturn");
         document.title = "▶ Your turn: Hex Expansion";
         const by = online.names && online.names[p] ? ` (${online.names[p]})` : "";
         yourTurn(p, `You play ${R.NAMES[p]}${by}. Turn ${g.turn}.`);
@@ -418,13 +430,21 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   }
   // Setup: the historical scenarios (scenarios.js), and what the chosen one is about.
   if (window.Scenarios) for (const sc of window.Scenarios.LIST) { const o = document.createElement("option"); o.value = sc.id; o.textContent = sc.name; $("setscenario").appendChild(o); }
-  const scenarioAbout = () => { const sc = window.Scenarios && window.Scenarios.get($("setscenario").value); $("scenarioabout").textContent = sc ? sc.about + " Map size, shape and layout are set by the scenario." : ""; };
+  const scenarioAbout = () => { if (window.ScenarioInfo) window.ScenarioInfo.setup($("setscenario").value); };
   $("setscenario").addEventListener("change", scenarioAbout);
   // Menu: switch simple graphics on or off for this device, and redraw.
   const simpleLabel = () => { $("simplegfx").textContent = `Simple graphics: ${Board.isSimple() ? "on" : "off"}`; };
   simpleLabel();
   const pinchLabel = () => { $("pinchzoom").textContent = `Pinch zoom: ${Camera.pinchOn() ? "on" : "off"}`; };
   pinchLabel();
+  const soundLabel = () => {                         // the Menu's Sound button and the speaker in the turn bar stay in step
+    const on = window.Sounds && !window.Sounds.muted();
+    $("soundbtn").textContent = `Sound: ${on ? "on" : "off"}`;
+    $("tcsound").textContent = on ? "🔊" : "🔇"; $("tcsound").classList.toggle("off", !on);
+  };
+  soundLabel();
+  $("soundbtn").addEventListener("click", () => { window.Sounds.setMuted(!window.Sounds.muted()); soundLabel(); $("menu").open = false; });
+  $("tcsound").addEventListener("click", (e) => { e.stopPropagation(); window.Sounds.setMuted(!window.Sounds.muted()); soundLabel(); });
   $("pinchzoom").addEventListener("click", () => { Camera.setPinch(!Camera.pinchOn()); pinchLabel(); $("menu").open = false; });
   $("simplegfx").addEventListener("click", () => { Board.setSimple(!Board.isSimple()); simpleLabel(); $("menu").open = false; if (g) draw(); });
   $("setupform").addEventListener("submit", (e) => {
@@ -469,7 +489,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     const t = grp ? g.map.tiles.get(grp.getAttribute("data-key")) : null;
     if (!t) { tapped = null; hover = null; drawOver(); return; }   // clicked off the map: clear the selection
     if (tooSoon()) return;                     // too soon after the last click (busy page or a double / triple click)
-    if (!tapped || t.key !== tapped.key) { tapped = t; hover = t; drawOver(); quiet(250); return; }   // compared by position: online games rebuild the map after every move
+    if (!tapped || t.key !== tapped.key) { tapped = t; hover = t; sfx("select"); drawOver(); quiet(250); return; }   // compared by position: online games rebuild the map after every move
     hover = t; clickHex(t); quiet(450);        // stays selected, so more clicks on the same hex (more dice rolls) act, after a short pause
   });
   document.querySelectorAll(".bbtn").forEach((btn) => btn.addEventListener("click", () => setBuild(btn.dataset.kind)));

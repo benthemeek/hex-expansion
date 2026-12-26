@@ -19,6 +19,7 @@ DEPENDENCIES: geo-europe.js (window.GEO_EUROPE).
     id: "thirtyyears1618",
     name: "Thirty Years' War, 1618",
     about: "Bohemia revolts and the Empire burns. Orange Austria and Red Spain (the Habsburgs) against Blue France and Purple Sweden; the German states, Denmark, the Dutch, England, Poland and the Ottomans are the wild.",
+    history: "In May 1618 Protestant nobles in Prague threw two of the Emperor's officials out of a castle window, and Bohemia rose against the Catholic Habsburgs. Austria, helped by its Habsburg cousins in Spain, crushed the revolt at the White Mountain in 1620, and the war spread across Germany. Denmark came in and was beaten; then Gustavus Adolphus of Sweden landed in 1630, won at Breitenfeld and died winning at Lützen. In 1635 Catholic France joined the Protestants against the Habsburgs, because power mattered more than religion. Peace came at Westphalia in 1648, after armies had left parts of Germany with a third fewer people.",
     sides: { 1: "France", 2: "Spain", 3: "Austria", 4: "Sweden", 5: "the neutrals" },
     grid: { lon0: -10.5, lat0: 61.0, dlon: 1.4, dlat: 0.8, cols: 37, rows: 32 },
     turns: 100,

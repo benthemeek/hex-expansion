@@ -20,6 +20,7 @@ DEPENDENCIES: geo-europe.js (window.GEO_EUROPE).
     id: "sevenyears1756",
     name: "Seven Years' War, 1756",
     about: "Frederick the Great against Europe. Blue Prussia, split in two and surrounded, faces Orange Austria, Purple France and Red Russia; Britain, Hanover, Saxony, Poland and the rest are the wild.",
+    history: "In 1756 the old alliances flipped: Austria, which wanted back the rich province of Silesia that Prussia had taken, allied with its old enemy France, and Russia joined them. Frederick the Great of Prussia struck first by invading Saxony, with only British money and Hanover on his side. He won famous victories at Rossbach and Leuthen in 1757 but was nearly destroyed at Kunersdorf in 1759, with enemies closing in from every side. He was saved in 1762 when Empress Elizabeth of Russia died and her successor, an admirer of Frederick, made peace. The war ended in 1763 with Prussia keeping Silesia.",
     sides: { 1: "Prussia", 2: "Russia", 3: "Austria", 4: "France", 5: "the neutrals" },
     grid: { lon0: -10.5, lat0: 61.0, dlon: 1.4, dlat: 0.8, cols: 37, rows: 32 },
     turns: 100,

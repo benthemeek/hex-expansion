@@ -42,6 +42,8 @@ DEPENDENCIES: none.
     id: "civilwar1861",
     name: "American Civil War, 1861",
     about: "Four generals: Blue McClellan (Union East) and Purple Grant (Union West) against Red Lee (Confederate East) and Orange Johnston (Confederate West). The border states and the western frontier are the wild, there to be won.",
+    history: "Eleven Southern states left the Union after Abraham Lincoln's election, and on 12 April 1861 Confederate guns fired on Fort Sumter. The border states of Kentucky, Missouri, Maryland and Delaware stayed in the Union, though Kentucky and Missouri were bitterly divided. In the East, George McClellan's Army of the Potomac fought Robert E. Lee's Army of Northern Virginia, mostly between Washington and Richmond. In the West, Ulysses S. Grant took Forts Henry and Donelson in 1862 and fought Albert Sidney Johnston at Shiloh, where Johnston was killed; Grant's capture of Vicksburg in 1863 split the Confederacy in two. Lee surrendered at Appomattox in April 1865. The game puts all four generals in command from the start, which never happened at once.",
+    testing: { games: 202, finalGames: 100, shares: { 1: 24, 2: 22, 3: 37, 4: 18 }, changes: "To even things out, each general was given a different head start of resources and armies, adjusted round by round until no side ran away with it." },
     sides: { 1: "McClellan", 2: "Lee", 3: "Johnston", 4: "Grant", 5: "the frontier" },
     grid: { lon0: -125.5, lat0: 49.5, dlon: 1.4, dlat: 0.96, cols: 43, rows: 26 },
     turns: 100,

@@ -3,7 +3,7 @@ MODULE: camera.js
 ROLE: Part (of index.html)
 PURPOSE: Zoom and scroll for the map: mouse wheel (or a two-finger pinch on a phone) zooms in and out around the pointer, dragging with the mouse or one finger moves the map, and the +, − and Fit buttons do the same; works by changing the <svg> viewBox, so the map is never redrawn for it. On a Globe map dragging turns the ball instead (setSpin).
 INPUT: Camera.attach(svg, {zoomIn, zoomOut, fit} buttons); Camera.setWorld([x, y, w, h]) for a new map (shows all of it); Camera.wasDrag() tells a click handler the mouse was dragged, not clicked.
-OUTPUT: window.Camera = {attach, setWorld, wasDrag, fit, centerOn(x, y) (move the view there), onChange(f) (f([x, y, w, h]) after every view change), view() -> [x, y, w, h], resetFingers() (forget every finger, e.g. on a new game), setPinch(on), pinchOn()}.
+OUTPUT: window.Camera = {attach, setWorld, wasDrag, fit, centerOn(x, y) (move the view there), onChange(f) (f([x, y, w, h]) after every view change), view() -> [x, y, w, h], panPx(dx, dy) (move by screen pixels), zoomAt(f, cx, cy) (zoom by f around a screen point), resetFingers() (forget every finger, e.g. on a new game), setPinch(on), pinchOn()}.
 DEPENDENCIES: none.
 
 */
@@ -51,6 +51,11 @@ DEPENDENCIES: none.
     vb[2] /= f; vb[3] /= f;
     apply();
   }
+
+  // Move the view by screen pixels (positive dx moves the map's content to the right).
+  function panPx(dx, dy) { const s = toMap(0, 0)[2]; vb[0] -= dx / s; vb[1] -= (dy || 0) / s; apply(); }
+  // Zoom by factor f (below 1 = out) around screen point (cx, cy).
+  function zoomAt(f, cx, cy) { zoom(f, cx, cy); }
 
   let resetFingers = () => {};
   // Pinch zoom can be switched off from the Menu (kept between visits); then extra fingers are ignored and only
@@ -123,5 +128,5 @@ DEPENDENCIES: none.
   // Globe maps: f(dx, dy) is called with each drag movement (map units) instead of moving the view; null for flat maps.
   function setSpin(f) { spinner = f || null; }
 
-  window.Camera = { attach, setWorld, wasDrag, fit, centerOn, onChange, view, setSpin, resetFingers: () => resetFingers(), setPinch, pinchOn: () => !noPinch };
+  window.Camera = { attach, setWorld, wasDrag, fit, centerOn, onChange, view, setSpin, panPx, zoomAt, resetFingers: () => resetFingers(), setPinch, pinchOn: () => !noPinch };
 })();

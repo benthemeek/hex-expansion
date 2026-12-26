@@ -19,6 +19,7 @@ DEPENDENCIES: geo-europe.js (window.GEO_EUROPE).
     id: "ww1914",
     name: "World War I, 1914",
     about: "The Great War. Purple Germany and Orange Austria-Hungary against Blue France and Red Russia; Britain, Italy, the Ottomans, the Balkans and the neutrals are the wild, there to be won.",
+    history: "On 28 June 1914 Archduke Franz Ferdinand, heir to Austria-Hungary, was shot in Sarajevo. Within weeks the alliances pulled everyone in: Austria-Hungary attacked Serbia, Russia mobilised to defend it, and Germany declared war on Russia and France. Germany's plan was to knock France out fast by marching through Belgium, which brought Britain into the war. The French stopped the Germans at the Marne in September, and both sides dug trenches from the Channel to Switzerland; in the east, Germany beat the Russians at Tannenberg. The Ottomans joined Germany in late 1914 and Italy joined the Allies in 1915. The war lasted until November 1918.",
     sides: { 1: "France", 2: "Russia", 3: "Austria-Hungary", 4: "Germany", 5: "the neutrals" },
     grid: { lon0: -10.5, lat0: 61.0, dlon: 1.4, dlat: 0.8, cols: 37, rows: 32 },
     turns: 100,
