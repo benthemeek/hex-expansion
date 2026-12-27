@@ -19,7 +19,7 @@ DEPENDENCIES: geo-europe.js (window.GEO_EUROPE).
   S.hundredyears1415 = {
     id: "hundredyears1415",
     name: "Hundred Years' War, 1415",
-    about: "The year of Agincourt. Red England holds Calais and Gascony and wants the crown of Blue France; Orange Burgundy and Purple Brittany play both sides. Provence, Lorraine, Spain and the Empire's lands are the wild.",
+    about: "The year of Agincourt. Red England wants the crown of Blue France and has landed to win back Calais and Gascony; Orange Burgundy and Purple Brittany play both sides. Provence, Lorraine, Spain and the Empire's lands are the wild.",
     history: "England and France had been fighting on and off since 1337 over who should be King of France. In August 1415 Henry V landed in Normandy, took Harfleur, and on 25 October beat a much larger French army at Agincourt. France was split by civil war between the Armagnacs and the Duke of Burgundy, who sided with England; Brittany, an independent duchy, changed sides when it suited it. By 1420 Henry had been named heir to the French crown. Then Joan of Arc relieved Orléans in 1429 and the tide turned: by 1453 England held only Calais.",
     sides: { 1: "France", 2: "England", 3: "Burgundy", 4: "Brittany", 5: "the neutrals" },
     grid: { lon0: -6.0, lat0: 54.0, dlon: 0.55, dlat: 0.33, cols: 28, rows: 36 },
@@ -33,7 +33,6 @@ DEPENDENCIES: geo-europe.js (window.GEO_EUROPE).
       2: [
         [[-2.7, 54.0], [1.9, 54.0], [1.9, 50.8], [-6.0, 49.8], [-6.0, 50.9], [-2.7, 51.6]],                                                            // England (south of the map's edge)
         [[1.5, 50.7], [1.95, 51.1], [2.2, 50.9], [1.8, 50.6]],                                                            // Calais
-        [[-2.0, 43.3], [-1.4, 46.0], [-1.2, 45.9], [0.2, 45.6], [0.5, 44.4], [0.3, 43.6], [-0.3, 43.1], [-1.5, 43.1]],    // Gascony
       ],
       3: [
         [[2.2, 50.9], [3.4, 51.4], [4.3, 51.3], [4.6, 50.6], [4.2, 50.0], [3.2, 49.6], [2.4, 49.9], [1.8, 50.4]],          // Flanders and Artois
@@ -43,6 +42,8 @@ DEPENDENCIES: geo-europe.js (window.GEO_EUROPE).
     },
     // Head starts: Brittany is small, Burgundy is split in two; England must cross the Channel.
     start: { 1: { bank: 18, supply: 9 }, 2: { bank: 0, supply: 0 }, 3: { bank: 16, supply: 8 }, 4: { bank: 20, supply: 10 } },
+    bonus: { 1: 0, 2: 0, 3: 18, 4: 24 },
+    testing: { games: 984, finalGames: 100, shares: { 1: 22, 2: 32, 3: 28, 4: 18 }, changes: "To even things out, England starts without Gascony (Bordeaux, Calais, Oxford and Norwich begin unclaimed), Burgundy holds Reims, Troyes, Amiens, Metz and Nancy, Brittany holds Le Mans, Tours, Caen and Poitiers, and Burgundy and Brittany get extra income each turn." },
     labels: [
       ["FRANCE", 2.2, 47.2, 1, true], ["ENGLAND", -1.8, 52.2, 2, true], ["GASCONY", -0.6, 44.6, 2], ["CALAIS", 1.8, 50.95, 2],
       ["BURGUNDY", 5.0, 47.1, 3, true], ["FLANDERS", 3.3, 50.7, 3], ["BRITTANY", -3.0, 48.1, 4, true],
@@ -60,18 +61,18 @@ DEPENDENCIES: geo-europe.js (window.GEO_EUROPE).
     ]),
     // [name, longitude, latitude, seat (0 = the wild), capital (the gold city)]
     cities: [
-      ["Paris", 2.35, 48.85, 1, true], ["Rouen", 1.1, 49.44, 1], ["Orléans", 1.9, 47.9, 1], ["Tours", 0.69, 47.39, 1], ["Bourges", 2.4, 47.08, 1],
-      ["Reims", 4.03, 49.26, 1], ["Lyon", 4.8, 45.76, 1], ["Toulouse", 1.44, 43.6, 1], ["Poitiers", 0.34, 46.58, 1], ["Caen", -0.36, 49.18, 1],
-      ["Limoges", 1.26, 45.83, 1], ["Montpellier", 3.88, 43.61, 1], ["Troyes", 4.07, 48.3, 1], ["Amiens", 2.3, 49.9, 1], ["Clermont", 3.08, 45.78, 1],
-      ["Harfleur", 0.2, 49.51, 1], ["Le Mans", 0.2, 48.0, 1],
-      ["London", -0.1, 51.5, 2, true], ["Calais", 1.86, 50.95, 2], ["Bordeaux", -0.58, 44.84, 2], ["Bayonne", -1.47, 43.49, 0], ["Southampton", -1.4, 50.9, 2],
-      ["Dover", 1.31, 51.13, 2], ["Bristol", -2.59, 51.45, 2], ["Exeter", -3.53, 50.72, 2], ["Oxford", -1.26, 51.75, 2], ["Norwich", 1.3, 52.63, 2],
+      ["Paris", 2.35, 48.85, 1, true], ["Rouen", 1.1, 49.44, 1], ["Orléans", 1.9, 47.9, 1], ["Tours", 0.69, 47.39, 4], ["Bourges", 2.4, 47.08, 1],
+      ["Reims", 4.03, 49.26, 3], ["Lyon", 4.8, 45.76, 1], ["Toulouse", 1.44, 43.6, 1], ["Poitiers", 0.34, 46.58, 4], ["Caen", -0.36, 49.18, 4],
+      ["Limoges", 1.26, 45.83, 1], ["Montpellier", 3.88, 43.61, 1], ["Troyes", 4.07, 48.3, 3], ["Amiens", 2.3, 49.9, 3], ["Clermont", 3.08, 45.78, 1],
+      ["Harfleur", 0.2, 49.51, 1], ["Le Mans", 0.2, 48.0, 4],
+      ["London", -0.1, 51.5, 2, true], ["Calais", 1.86, 50.95, 0], ["Bordeaux", -0.58, 44.84, 0], ["Bayonne", -1.47, 43.49, 0], ["Southampton", -1.4, 50.9, 2],
+      ["Dover", 1.31, 51.13, 2], ["Bristol", -2.59, 51.45, 2], ["Exeter", -3.53, 50.72, 2], ["Oxford", -1.26, 51.75, 0], ["Norwich", 1.3, 52.63, 0],
       ["Dijon", 5.04, 47.32, 3, true], ["Bruges", 3.22, 51.21, 3], ["Ghent", 3.72, 51.05, 3], ["Lille", 3.06, 50.63, 3], ["Arras", 2.78, 50.29, 3],
       ["Besançon", 6.02, 47.24, 3], ["Chalon", 4.85, 46.78, 3], ["Auxerre", 3.57, 47.8, 3],
       ["Nantes", -1.55, 47.22, 4, true], ["Rennes", -1.68, 48.11, 4], ["Brest", -4.49, 48.39, 4], ["Vannes", -2.76, 47.66, 4], ["St Malo", -2.0, 48.65, 4],
       ["Quimper", -4.1, 48.0, 4],
       ["Marseille", 5.37, 43.3, 0], ["Aix", 5.45, 43.53, 0], ["Avignon", 4.81, 43.95, 0], ["Nice", 7.26, 43.7, 0], ["Chambéry", 5.92, 45.57, 0],
-      ["Geneva", 6.14, 46.2, 0], ["Nancy", 6.18, 48.69, 0], ["Metz", 6.18, 49.12, 0], ["Strasbourg", 7.75, 48.58, 0], ["Brussels", 4.35, 50.85, 0],
+      ["Geneva", 6.14, 46.2, 0], ["Nancy", 6.18, 48.69, 3], ["Metz", 6.18, 49.12, 3], ["Strasbourg", 7.75, 48.58, 0], ["Brussels", 4.35, 50.85, 0],
       ["Mons", 3.95, 50.45, 0], ["Pamplona", -1.64, 42.81, 0], ["Burgos", -3.7, 42.34, 0], ["Barcelona", 2.17, 41.39, 0], ["Zaragoza", -0.88, 41.65, 0],
       ["Perpignan", 2.9, 42.7, 0], ["Cardiff", -3.18, 51.48, 0], ["Shrewsbury", -2.75, 52.71, 0], ["Lincoln", -0.54, 53.23, 0], ["Basel", 7.59, 47.56, 0],
     ],

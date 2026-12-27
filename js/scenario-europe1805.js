@@ -46,7 +46,9 @@ DEPENDENCIES: geo-europe.js (window.GEO_EUROPE: the outlines, mountains and fore
     },
     separate: [2],
     // Head starts to even out the positions: Austria and France sit between enemies, Russia's back is safe.
-    start: { 1: { bank: 12, supply: 6 }, 2: { bank: 4, supply: 2 }, 3: { bank: 20, supply: 10 }, 4: { bank: 0, supply: 0 } },
+    start: { 1: { bank: 20, supply: 10 }, 2: { bank: 4, supply: 2 }, 3: { bank: 30, supply: 15 }, 4: { bank: 0, supply: 0 } },
+    bonus: { 1: 6, 2: 6, 3: 24 },
+    testing: { games: 904, finalGames: 100, shares: { 1: 24, 2: 30, 3: 19, 4: 28 }, changes: "To even things out, Russia starts without its western cities (Kiev, Smolensk, Riga, Minsk and Vilna begin unclaimed), Britain holds Hanover and Lisbon, Austria starts with Munich, Dresden, Belgrade, Warsaw and Breslau and a bigger head start, and France, Britain and Austria get extra income each turn from their allies." },
     // Country names written across the land: [name, longitude, latitude, seat (0 = neutral), big?]
     labels: [
       ["FRANCE", 2.6, 47.0, 1, true], ["BRITAIN", -2.2, 53.2, 2, true], ["AUSTRIA", 19.0, 48.4, 3, true], ["RUSSIA", 33.5, 55.5, 4, true],
@@ -65,15 +67,15 @@ DEPENDENCIES: geo-europe.js (window.GEO_EUROPE: the outlines, mountains and fore
       ["Bristol", -2.6, 51.45, 2], ["Plymouth", -4.1, 50.4, 2], ["Newcastle", -1.6, 54.97, 2], ["Cork", -8.5, 51.9, 2],
       ["Vienna", 16.37, 48.2, 3, true], ["Prague", 14.42, 50.08, 3], ["Buda", 19.04, 47.5, 3], ["Venice", 12.33, 45.44, 3], ["Kraków", 19.94, 50.06, 3],
       ["Lemberg", 24.03, 49.84, 3], ["Trieste", 13.77, 45.65, 3], ["Innsbruck", 11.4, 47.27, 3], ["Klausenburg", 23.6, 46.77, 3],
-      ["St Petersburg", 30.3, 59.94, 4, true], ["Moscow", 37.62, 55.75, 4], ["Riga", 24.1, 56.95, 4], ["Vilna", 25.28, 54.69, 4], ["Kiev", 30.52, 50.45, 4],
-      ["Minsk", 27.56, 53.9, 4], ["Smolensk", 32.05, 54.78, 4], ["Odessa", 30.73, 46.48, 0], ["Sevastopol", 33.52, 44.6, 0],
-      ["Berlin", 13.4, 52.52, 0], ["Königsberg", 20.5, 54.7, 0], ["Warsaw", 21.0, 52.23, 0], ["Hamburg", 10.0, 53.55, 0], ["Munich", 11.58, 48.14, 0],
-      ["Dresden", 13.74, 51.05, 0], ["Copenhagen", 12.57, 55.68, 0], ["Stockholm", 18.07, 59.33, 0], ["Madrid", -3.7, 40.42, 0],
-      ["Lisbon", -9.14, 38.72, 0], ["Barcelona", 2.17, 41.39, 0], ["Seville", -5.98, 37.39, 0], ["Rome", 12.5, 41.9, 0], ["Naples", 14.27, 40.85, 0],
+      ["St Petersburg", 30.3, 59.94, 4, true], ["Moscow", 37.62, 55.75, 4], ["Riga", 24.1, 56.95, 0], ["Vilna", 25.28, 54.69, 0], ["Kiev", 30.52, 50.45, 0],
+      ["Minsk", 27.56, 53.9, 0], ["Smolensk", 32.05, 54.78, 0], ["Odessa", 30.73, 46.48, 0], ["Sevastopol", 33.52, 44.6, 0],
+      ["Berlin", 13.4, 52.52, 0], ["Königsberg", 20.5, 54.7, 0], ["Warsaw", 21.0, 52.23, 3], ["Hamburg", 10.0, 53.55, 0], ["Munich", 11.58, 48.14, 3],
+      ["Dresden", 13.74, 51.05, 3], ["Copenhagen", 12.57, 55.68, 0], ["Stockholm", 18.07, 59.33, 0], ["Madrid", -3.7, 40.42, 0],
+      ["Lisbon", -9.14, 38.72, 2], ["Barcelona", 2.17, 41.39, 0], ["Seville", -5.98, 37.39, 0], ["Rome", 12.5, 41.9, 0], ["Naples", 14.27, 40.85, 0],
       ["Florence", 11.25, 43.77, 0], ["Zurich", 8.54, 47.37, 0], ["Constantinople", 28.98, 41.0, 0], ["Athens", 23.73, 37.98, 0],
-      ["Belgrade", 20.46, 44.8, 0], ["Bucharest", 26.1, 44.43, 0], ["Sofia", 23.32, 42.7, 0], ["Christiania", 10.75, 59.91, 0],
+      ["Belgrade", 20.46, 44.8, 3], ["Bucharest", 26.1, 44.43, 0], ["Sofia", 23.32, 42.7, 0], ["Christiania", 10.75, 59.91, 0],
       ["Palermo", 13.36, 38.12, 0], ["Ankara", 32.85, 39.93, 0], ["Smyrna", 27.14, 38.42, 0], ["Algiers", 3.06, 36.75, 0], ["Tunis", 10.18, 36.8, 0],
-      ["Danzig", 18.65, 54.35, 0], ["Breslau", 17.04, 51.11, 0], ["Hanover", 9.73, 52.37, 0],
+      ["Danzig", 18.65, 54.35, 0], ["Breslau", 17.04, 51.11, 3], ["Hanover", 9.73, 52.37, 2],
     ],
   };
 })();
