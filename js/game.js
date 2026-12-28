@@ -4,7 +4,7 @@ ROLE: Part (of index.html)
 PURPOSE: Runs a game on the page: the setup screen (map size, map shape (flat or globe), map number, turn limit, turn timer, and each of the four seats as Human, Computer or Off), the turn timer (counts down each human turn; at 0 the turn ends by itself), drawing the map as the human whose turn it is sees it through the fog (all of it when only computers play, or the game is over), the side panel (the mini map key, your numbers, every side's cities, armies and resources, the land bar), mouse clicks and keys for human moves, the computer's moves one at a time so you can watch, and a big "Your Turn" popup (click OK) whenever the turn passes to a person, on the same screen or online.
 INPUT: The page's elements (#board, #setup dialog, panel parts, buttons, Build buttons, zoom buttons); clicks, mouse wheel, drag, keys (E or Enter = end turn, N = new game, Esc or right-click = stop building); optional address ?seed=N&size=small|medium|large&seats=hc--&limit=turns (0 = none; left out = the size's usual limit)&timer=seconds (one letter per seat: h human, c computer, - off); or ?online=<game id> to play an online game (the server is the referee, see net.js).
 OUTPUT: The drawn game on index.html; a big 3-2-1 countdown (#flash) as your resources run out, a glowing End turn at 0, a Surrender button (extras.js), the dice preview before an attack and the last dice roll over the hex and in the Dice card (drawn by extras.js) (with Roll all: keep rolling until a hex falls, 1 resource a roll), and a short animation when an attacking army is lost, and a big game-over banner over the map (winner, why, final numbers).
-DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minimap.js, net.js (window.Fog, Buildings, Rules, AI, Board, Camera, Minimap, Net), loaded first. Also extras.js (window.Extras).
+DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minimap.js, net.js (window.Fog, Buildings, Rules, AI, Board, Camera, Minimap, Net), loaded first. Also extras.js (window.Extras) and music.js (window.Music: menu, game and victory music).
 
 */
 (function () {
@@ -224,6 +224,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     $("winbanner").hidden = false;
     const mine = online ? (online.me ? [online.me] : []) : humans();     // cheer if a human here won, boo if humans lost
     if (mine.length) sfx(w > 0 && mine.includes(w) ? "win" : w > 0 ? "lose" : "");
+    if (window.Music) window.Music.play(w > 0 && (!mine.length || mine.includes(w)) ? "victory" : w > 0 ? "defeat" : null);   // music.js: victory tune when you (or a watched computer) win, Taps when you lose, silence for no winner
   }
 
   // Keep the roll just made (if any) for the Dice card, and any attacking army it cost for the animation.
@@ -363,12 +364,14 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     history.replaceState(null, "", `?seed=${seed}&size=${g.size}&seats=${code}&limit=${g.turnLimit}` + (g.shape === "globe" ? "&shape=globe" : "") + (g.layout === "random" ? "&layout=random" : "") + (g.scenario ? `&scenario=${g.scenario}` : "") + (g.custom && window.MapOptions ? `&map=${window.MapOptions.code(g.custom)}` : "") + (g.rules && window.GameOptions ? `&rules=${window.GameOptions.code(g.rules)}` : "") + (g.fogOff ? "&fog=off" : "") + (g.fov ? "" : "&fov=off") + (turnSecs ? `&timer=${turnSecs}` : "") + (menuUI ? "" : "&menu=0"));
     Camera.resetFingers(); Camera.setWorld(Board.worldBox(g)); globeSpin();
     if (window.ScenarioInfo) window.ScenarioInfo.howto(g.scenario);
+    if (window.Music && !$("setup").open) window.Music.play("game");   // music.js: Restart this map etc. (the New game screen switches itself when it closes)
     next();
   }
 
   // ---------- Online games: the server is the referee; we draw what it sends and send it our clicks. ----------
   function startOnline(id) {
     document.body.classList.add("online");
+    if (window.Music) window.Music.play("game");   // music.js: online games go straight to the map
     $("lobbylink").textContent = "Back to the lobby";
     let first = true;
     Net.follow(id, (view) => {
@@ -410,6 +413,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
 
   // Setup screen: fill it from the current game, start a new one from it.
   function openSetup(watch) {
+    if (window.Music) window.Music.play("menu");   // music.js: "Battle Theme A" on the New game screen
     // New game always starts from the same choice: a Small usual map (Custom map unticked), you against one Explorer.
     $("setsize").value = "small"; $("setshape").value = "flat"; $("setlayout").value = "mirror"; $("setscenario").value = "";
     const START = { 1: "human", 2: "explorer", 3: "off", 4: "off" };
@@ -446,6 +450,25 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   $("soundbtn").addEventListener("click", () => { window.Sounds.setMuted(!window.Sounds.muted()); soundLabel(); $("menu").open = false; });
   $("tcsound").addEventListener("click", (e) => { e.stopPropagation(); window.Sounds.setMuted(!window.Sounds.muted()); soundLabel(); });
   $("pinchzoom").addEventListener("click", () => { Camera.setPinch(!Camera.pinchOn()); pinchLabel(); $("menu").open = false; });
+  // Music (music.js): on by default; the Menu button, the turn bar's 🎵 and the New game screen's 🎵 button stay in step.
+  const musicLabel = () => {
+    const on = !window.Music || window.Music.on();
+    $("musicbtn").textContent = `Music: ${on ? "on" : "off"}`;
+    $("setmusic").textContent = `🎵 Music: ${on ? "on" : "off"}`; $("setmusic").classList.toggle("off", !on);
+    $("tcmusic").classList.toggle("off", !on); $("tcmusic").title = on ? "Music: on (click to stop)" : "Music: off (click to play)";   // the note in the turn bar
+  };
+  if (window.Music) window.Music.onChange(musicLabel);
+  musicLabel();
+  const flipMusic = () => { if (window.Music) window.Music.setOn(!window.Music.on()); };
+  $("musicbtn").addEventListener("click", () => { flipMusic(); $("menu").open = false; });
+  $("setmusic").addEventListener("click", flipMusic);
+  $("tcmusic").addEventListener("click", (e) => { e.stopPropagation(); flipMusic(); });
+  $("setup").addEventListener("close", () => { if (window.Music) window.Music.play(g && g.winner ? null : "game"); });   // back to the map: game music
+  // Credits: who made the game, its inspiration and the music.
+  const openCredits = () => { $("menu").open = false; $("credits").showModal(); };
+  $("creditsbtn").addEventListener("click", openCredits);
+  $("setcredits").addEventListener("click", openCredits);
+  $("creditsclose").addEventListener("click", () => $("credits").close());
   $("simplegfx").addEventListener("click", () => { Board.setSimple(!Board.isSimple()); simpleLabel(); $("menu").open = false; if (g) draw(); });
   $("setupform").addEventListener("submit", (e) => {
     e.preventDefault();

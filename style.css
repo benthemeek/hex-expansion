@@ -714,3 +714,10 @@ html, body { overscroll-behavior: none; }
 .rutable .ru-name input[type=number] { width: 3em; padding: 1px 3px; }
 .rutable input.changed { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); color: var(--gold); }
 .ru-presets { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+/* New game screen: Music and Credits buttons on the right of Start / Cancel (music.js, Credits dialog) */
+.setextra { margin-left: auto; display: flex; gap: 8px; }
+dialog#credits { max-width: 620px; max-height: 92vh; overflow-y: auto; }
+.credits h3 { margin: 14px 0 4px; font-size: 1.05em; }
+.credits p, .credits li { line-height: 1.45; }
+.credits ul { padding-left: 20px; margin: 4px 0; }
+.credits a { color: #8fb8ff; }

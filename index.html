@@ -5,7 +5,7 @@ ROLE: App (Hex Expansion)
 PURPOSE: The Hex Expansion game page: a big turn counter at the top, a big game-over banner, the setup screen (map size, seats, turn limit, turn timer), the zoomable hex map, a small whole-map key at the top of the panel, your resources, every side's numbers, the land bar, buttons and a short how-to-play.
 INPUT: Opened in a browser from server.js; optional ?seed=N&size=small|medium|large&seats=hc-- to replay a map, or ?online=<game id> for an online game (from lobby.html), or ?setup=1 to open the setup screen first (the lobby's Single player button).
 OUTPUT: The playable game (local games are not saved; online games are kept by the server).
-DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js, js/ai-styles.js, js/ai.js, js/icons.js, js/board.js, js/camera.js, js/extras.js, js/game.js (loaded in that order).
+DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js, js/ai-styles.js, js/ai.js, js/icons.js, js/board.js, js/camera.js, js/extras.js, js/music.js, js/game.js (loaded in that order); music/*.mp3 (CC0 tracks, see the Credits dialog).
 
 -->
 <html lang="en">
@@ -13,13 +13,13 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Hex Expansion</title>
-  <link rel="stylesheet" href="style.css?v=172">
+  <link rel="stylesheet" href="style.css?v=173">
 </head>
 <body>
   <header>
     <h1>⬢ Hex Expansion</h1>
     <span id="turn">Loading…</span>
-    <div id="turncount" class="turncount" title="Turn counter"><span class="tc-label">TURN</span> <b id="tcnum">1</b><span id="tcof"></span><span id="gameclock" class="gameclock" title="Game time: hours and minutes since this game began">0h 00m</span><span id="seaticons" class="seaticons"></span><span class="tcaudio"><button id="tcsound" class="tcbtn" type="button" title="Sound effects on/off">🔊</button><button id="tcmusic" class="tcbtn off" type="button" title="Music on/off">🎵</button></span></div>
+    <div id="turncount" class="turncount" title="Turn counter"><span class="tc-label">TURN</span> <b id="tcnum">1</b><span id="tcof"></span><span id="gameclock" class="gameclock" title="Game time: hours and minutes since this game began">0h 00m</span><span id="seaticons" class="seaticons"></span><span class="tcaudio"><button id="tcsound" class="tcbtn" type="button" title="Sound effects on/off">🔊</button><button id="tcmusic" class="tcbtn" type="button" title="Music on/off">🎵</button></span></div>
   </header>
   <main>
     <div id="boardwrap">
@@ -53,6 +53,8 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
             <button id="watch">Watch computers</button>
             <button id="simplegfx">Simple graphics: off</button>
             <button id="soundbtn">Sound: on</button>
+            <button id="musicbtn">Music: on</button>
+            <button id="creditsbtn">Credits</button>
             <button id="pinchzoom">Pinch zoom: on</button>
             <button id="surrender" title="Give up: the game ends now. The other side wins (with several left, the one with most cities).">🏳 Surrender</button>
           </div>
@@ -227,48 +229,74 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
       <p class="small">Seats that are off leave their cities to the wild. Several humans take turns on this screen. All computers = watch mode (no fog).</p>
       </fieldset>
       <p id="setuperr" class="err"></p>
-      <div class="buttons"><button class="primary" type="submit">Start</button><button type="button" id="setupcancel">Cancel</button></div>
+      <div class="buttons"><button class="primary" type="submit">Start</button><button type="button" id="setupcancel">Cancel</button>
+        <span class="setextra"><button type="button" id="setmusic" title="Background music on or off">🎵 Music: on</button><button type="button" id="setcredits">Credits</button></span></div>
     </form>
   </dialog>
-  <script data-cfasync="false" src="js/globe-geo.js?v=172"></script>
-  <script data-cfasync="false" src="js/hexgrid.js?v=172"></script>
-  <script data-cfasync="false" src="js/waterstyles.js?v=172"></script>
-  <script data-cfasync="false" src="js/randommap.js?v=172"></script>
-  <script data-cfasync="false" src="js/geo-europe.js?v=172"></script>
-  <script data-cfasync="false" src="js/scenario-europe1805.js?v=172"></script>
-  <script data-cfasync="false" src="js/scenario-sevenyears1756.js?v=172"></script>
-  <script data-cfasync="false" src="js/scenario-civilwar1861.js?v=172"></script>
-  <script data-cfasync="false" src="js/scenario-ww1914.js?v=172"></script>
-  <script data-cfasync="false" src="js/scenario-thirtyyears1618.js?v=172"></script>
-  <script data-cfasync="false" src="js/scenario-hundredyears1415.js?v=172"></script>
-  <script data-cfasync="false" src="js/scenarios.js?v=172"></script>
-  <script data-cfasync="false" src="js/scenarioinfo.js?v=172"></script>
-  <script data-cfasync="false" src="js/globemap.js?v=172"></script>
-  <script data-cfasync="false" src="js/fog.js?v=172"></script>
-  <script data-cfasync="false" src="js/buildings.js?v=172"></script>
-  <script data-cfasync="false" src="js/ships.js?v=172"></script>
-  <script data-cfasync="false" src="js/dice.js?v=172"></script>
-  <script data-cfasync="false" src="js/turns.js?v=172"></script>
-  <script data-cfasync="false" src="js/rules.js?v=172"></script>
-  <script data-cfasync="false" src="js/ai-styles.js?v=172"></script>
-  <script data-cfasync="false" src="js/ai.js?v=172"></script>
-  <script data-cfasync="false" src="js/icons.js?v=172"></script>
-  <script data-cfasync="false" src="js/board.js?v=172"></script>
-  <script data-cfasync="false" src="js/globeboard.js?v=172"></script>
-  <script data-cfasync="false" src="js/camera.js?v=172"></script>
-  <script data-cfasync="false" src="js/minimap.js?v=172"></script>
-  <script data-cfasync="false" src="js/net.js?v=172"></script>
-  <script data-cfasync="false" src="js/extras.js?v=172"></script>
-  <script data-cfasync="false" src="js/hexmenu.js?v=172"></script>
-  <script data-cfasync="false" src="js/panelboxes.js?v=172"></script>
-  <script data-cfasync="false" src="js/seaticons.js?v=172"></script>
-  <script data-cfasync="false" src="js/mapoptions.js?v=172"></script>
-  <script data-cfasync="false" src="js/gameoptions.js?v=172"></script>
-  <script data-cfasync="false" src="js/turnreport.js?v=172"></script>
-  <script data-cfasync="false" src="js/sounds.js?v=172"></script>
-  <script data-cfasync="false" src="js/music.js?v=172"></script>
-  <script data-cfasync="false" src="js/game.js?v=172"></script>
-  <script data-cfasync="false" src="js/endchart.js?v=172"></script>
-  <script data-cfasync="false" src="js/dock.js?v=172"></script>
+  <dialog id="credits">
+    <h2>Credits</h2>
+    <div class="credits">
+      <p><b>Hex Expansion</b> was created by <b>BenTheMeek</b>. His chief help in building it has been <b>Claude</b>, Anthropic's AI assistant.</p>
+      <h3>Inspiration</h3>
+      <p>Ben's inspiration comes from turn-based strategy games like <b>Risk</b>, and above all from <b>Pendulous</b>, designed by <b>Ken Carlino</b>
+        and released by Kamyan Software in 1994. Ben played the shareware version back in 1994, and its supply lines, cities held by the armies
+        around them and fog of war full of empty cities to find shaped this game. Thank you, Ken!</p>
+      <h3>Music</h3>
+      <p>The music is all free to use: three CC0 (public domain) tracks from <a href="https://opengameart.org/content/cc0-cinematic-music" target="_blank" rel="noopener">OpenGameArt.org</a>
+        and a public-domain recording of "Taps". No credit is required, but they deserve it:</p>
+      <ul>
+        <li><b>New game screen:</b> <a href="https://opengameart.org/content/battle-theme-a" target="_blank" rel="noopener">"Battle Theme A"</a>
+          by <b>cynicmusic</b> (The Cynic Project, cynicmusic.com), made for the free game Pixelsphere.</li>
+        <li><b>During a game:</b> <a href="https://opengameart.org/content/unexplored-expansion" target="_blank" rel="noopener">"Unexplored Expansion"</a>
+          by <b>Bo Jingles</b>, a longer looping version of <a href="https://opengameart.org/content/unexplored-short-ver-orchestra-music" target="_blank" rel="noopener">"Unexplored (short ver.)"</a> by <b>TAD</b>.</li>
+        <li><b>When you win:</b> <a href="https://opengameart.org/content/victory-theme-for-rpg" target="_blank" rel="noopener">"Victory Theme for RPG"</a>
+          by <b>cynicmusic</b>.</li>
+        <li><b>When you lose:</b> <a href="https://commons.wikimedia.org/wiki/File:Taps.mp3" target="_blank" rel="noopener">"Taps"</a>, the bugle call
+          (composed 1862), played by the <b>U.S. Army</b> from its official bugle-call recordings; a U.S. government work in the public domain, via Wikimedia Commons.</li>
+      </ul>
+      <p class="small">Sound effects are made on the fly by the browser, with no sound files. The game itself is free and open (MIT licence).</p>
+    </div>
+    <div class="buttons"><button type="button" id="creditsclose" class="primary">Close</button></div>
+  </dialog>
+  <script data-cfasync="false" src="js/globe-geo.js?v=173"></script>
+  <script data-cfasync="false" src="js/hexgrid.js?v=173"></script>
+  <script data-cfasync="false" src="js/waterstyles.js?v=173"></script>
+  <script data-cfasync="false" src="js/randommap.js?v=173"></script>
+  <script data-cfasync="false" src="js/geo-europe.js?v=173"></script>
+  <script data-cfasync="false" src="js/scenario-europe1805.js?v=173"></script>
+  <script data-cfasync="false" src="js/scenario-sevenyears1756.js?v=173"></script>
+  <script data-cfasync="false" src="js/scenario-civilwar1861.js?v=173"></script>
+  <script data-cfasync="false" src="js/scenario-ww1914.js?v=173"></script>
+  <script data-cfasync="false" src="js/scenario-thirtyyears1618.js?v=173"></script>
+  <script data-cfasync="false" src="js/scenario-hundredyears1415.js?v=173"></script>
+  <script data-cfasync="false" src="js/scenarios.js?v=173"></script>
+  <script data-cfasync="false" src="js/scenarioinfo.js?v=173"></script>
+  <script data-cfasync="false" src="js/globemap.js?v=173"></script>
+  <script data-cfasync="false" src="js/fog.js?v=173"></script>
+  <script data-cfasync="false" src="js/buildings.js?v=173"></script>
+  <script data-cfasync="false" src="js/ships.js?v=173"></script>
+  <script data-cfasync="false" src="js/dice.js?v=173"></script>
+  <script data-cfasync="false" src="js/turns.js?v=173"></script>
+  <script data-cfasync="false" src="js/rules.js?v=173"></script>
+  <script data-cfasync="false" src="js/ai-styles.js?v=173"></script>
+  <script data-cfasync="false" src="js/ai.js?v=173"></script>
+  <script data-cfasync="false" src="js/icons.js?v=173"></script>
+  <script data-cfasync="false" src="js/board.js?v=173"></script>
+  <script data-cfasync="false" src="js/globeboard.js?v=173"></script>
+  <script data-cfasync="false" src="js/camera.js?v=173"></script>
+  <script data-cfasync="false" src="js/minimap.js?v=173"></script>
+  <script data-cfasync="false" src="js/net.js?v=173"></script>
+  <script data-cfasync="false" src="js/extras.js?v=173"></script>
+  <script data-cfasync="false" src="js/hexmenu.js?v=173"></script>
+  <script data-cfasync="false" src="js/panelboxes.js?v=173"></script>
+  <script data-cfasync="false" src="js/seaticons.js?v=173"></script>
+  <script data-cfasync="false" src="js/mapoptions.js?v=173"></script>
+  <script data-cfasync="false" src="js/gameoptions.js?v=173"></script>
+  <script data-cfasync="false" src="js/turnreport.js?v=173"></script>
+  <script data-cfasync="false" src="js/sounds.js?v=173"></script>
+  <script data-cfasync="false" src="js/music.js?v=173"></script>
+  <script data-cfasync="false" src="js/game.js?v=173"></script>
+  <script data-cfasync="false" src="js/endchart.js?v=173"></script>
+  <script data-cfasync="false" src="js/dock.js?v=173"></script>
 </body>
 </html>
