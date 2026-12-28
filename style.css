@@ -721,3 +721,9 @@ dialog#credits { max-width: 620px; max-height: 92vh; overflow-y: auto; }
 .credits p, .credits li { line-height: 1.45; }
 .credits ul { padding-left: 20px; margin: 4px 0; }
 .credits a { color: #8fb8ff; }
+/* Game logo (logo.svg, scripts/make-logo.py): small beside the name in the header, big at the top of the New game screen */
+.logo-sm { height: 1.35em; width: 1.35em; vertical-align: -0.3em; margin-right: 2px; }
+.welcome { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 6px; }
+.logo-big { width: 104px; height: 104px; flex: none; }
+.welcome-name { font-size: 2em; font-weight: 700; letter-spacing: .5px; }
+@media (max-width: 480px) { .logo-big { width: 76px; height: 76px; } .welcome-name { font-size: 1.5em; } }

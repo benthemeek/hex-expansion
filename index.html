@@ -13,11 +13,12 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Hex Expansion</title>
-  <link rel="stylesheet" href="style.css?v=173">
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=174">
+  <link rel="stylesheet" href="style.css?v=174">
 </head>
 <body>
   <header>
-    <h1>⬢ Hex Expansion</h1>
+    <h1><img src="logo.svg?v=174" class="logo-sm" alt=""> Hex Expansion</h1>
     <span id="turn">Loading…</span>
     <div id="turncount" class="turncount" title="Turn counter"><span class="tc-label">TURN</span> <b id="tcnum">1</b><span id="tcof"></span><span id="gameclock" class="gameclock" title="Game time: hours and minutes since this game began">0h 00m</span><span id="seaticons" class="seaticons"></span><span class="tcaudio"><button id="tcsound" class="tcbtn" type="button" title="Sound effects on/off">🔊</button><button id="tcmusic" class="tcbtn" type="button" title="Music on/off">🎵</button></span></div>
   </header>
@@ -143,6 +144,7 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   </div>
   <dialog id="setup">
     <form id="setupform">
+      <div class="welcome"><img src="logo.svg?v=174" class="logo-big" alt="Hex Expansion logo: a castle on a hex with dice in the four colours"><div class="welcome-name">Hex Expansion</div></div>
       <h2>New game</h2>
       <fieldset id="mapsec" class="setsec">
         <legend><label class="check"><input type="checkbox" id="setcustom"> Map options: custom map</label></legend>
@@ -258,45 +260,45 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
     </div>
     <div class="buttons"><button type="button" id="creditsclose" class="primary">Close</button></div>
   </dialog>
-  <script data-cfasync="false" src="js/globe-geo.js?v=173"></script>
-  <script data-cfasync="false" src="js/hexgrid.js?v=173"></script>
-  <script data-cfasync="false" src="js/waterstyles.js?v=173"></script>
-  <script data-cfasync="false" src="js/randommap.js?v=173"></script>
-  <script data-cfasync="false" src="js/geo-europe.js?v=173"></script>
-  <script data-cfasync="false" src="js/scenario-europe1805.js?v=173"></script>
-  <script data-cfasync="false" src="js/scenario-sevenyears1756.js?v=173"></script>
-  <script data-cfasync="false" src="js/scenario-civilwar1861.js?v=173"></script>
-  <script data-cfasync="false" src="js/scenario-ww1914.js?v=173"></script>
-  <script data-cfasync="false" src="js/scenario-thirtyyears1618.js?v=173"></script>
-  <script data-cfasync="false" src="js/scenario-hundredyears1415.js?v=173"></script>
-  <script data-cfasync="false" src="js/scenarios.js?v=173"></script>
-  <script data-cfasync="false" src="js/scenarioinfo.js?v=173"></script>
-  <script data-cfasync="false" src="js/globemap.js?v=173"></script>
-  <script data-cfasync="false" src="js/fog.js?v=173"></script>
-  <script data-cfasync="false" src="js/buildings.js?v=173"></script>
-  <script data-cfasync="false" src="js/ships.js?v=173"></script>
-  <script data-cfasync="false" src="js/dice.js?v=173"></script>
-  <script data-cfasync="false" src="js/turns.js?v=173"></script>
-  <script data-cfasync="false" src="js/rules.js?v=173"></script>
-  <script data-cfasync="false" src="js/ai-styles.js?v=173"></script>
-  <script data-cfasync="false" src="js/ai.js?v=173"></script>
-  <script data-cfasync="false" src="js/icons.js?v=173"></script>
-  <script data-cfasync="false" src="js/board.js?v=173"></script>
-  <script data-cfasync="false" src="js/globeboard.js?v=173"></script>
-  <script data-cfasync="false" src="js/camera.js?v=173"></script>
-  <script data-cfasync="false" src="js/minimap.js?v=173"></script>
-  <script data-cfasync="false" src="js/net.js?v=173"></script>
-  <script data-cfasync="false" src="js/extras.js?v=173"></script>
-  <script data-cfasync="false" src="js/hexmenu.js?v=173"></script>
-  <script data-cfasync="false" src="js/panelboxes.js?v=173"></script>
-  <script data-cfasync="false" src="js/seaticons.js?v=173"></script>
-  <script data-cfasync="false" src="js/mapoptions.js?v=173"></script>
-  <script data-cfasync="false" src="js/gameoptions.js?v=173"></script>
-  <script data-cfasync="false" src="js/turnreport.js?v=173"></script>
-  <script data-cfasync="false" src="js/sounds.js?v=173"></script>
-  <script data-cfasync="false" src="js/music.js?v=173"></script>
-  <script data-cfasync="false" src="js/game.js?v=173"></script>
-  <script data-cfasync="false" src="js/endchart.js?v=173"></script>
-  <script data-cfasync="false" src="js/dock.js?v=173"></script>
+  <script data-cfasync="false" src="js/globe-geo.js?v=174"></script>
+  <script data-cfasync="false" src="js/hexgrid.js?v=174"></script>
+  <script data-cfasync="false" src="js/waterstyles.js?v=174"></script>
+  <script data-cfasync="false" src="js/randommap.js?v=174"></script>
+  <script data-cfasync="false" src="js/geo-europe.js?v=174"></script>
+  <script data-cfasync="false" src="js/scenario-europe1805.js?v=174"></script>
+  <script data-cfasync="false" src="js/scenario-sevenyears1756.js?v=174"></script>
+  <script data-cfasync="false" src="js/scenario-civilwar1861.js?v=174"></script>
+  <script data-cfasync="false" src="js/scenario-ww1914.js?v=174"></script>
+  <script data-cfasync="false" src="js/scenario-thirtyyears1618.js?v=174"></script>
+  <script data-cfasync="false" src="js/scenario-hundredyears1415.js?v=174"></script>
+  <script data-cfasync="false" src="js/scenarios.js?v=174"></script>
+  <script data-cfasync="false" src="js/scenarioinfo.js?v=174"></script>
+  <script data-cfasync="false" src="js/globemap.js?v=174"></script>
+  <script data-cfasync="false" src="js/fog.js?v=174"></script>
+  <script data-cfasync="false" src="js/buildings.js?v=174"></script>
+  <script data-cfasync="false" src="js/ships.js?v=174"></script>
+  <script data-cfasync="false" src="js/dice.js?v=174"></script>
+  <script data-cfasync="false" src="js/turns.js?v=174"></script>
+  <script data-cfasync="false" src="js/rules.js?v=174"></script>
+  <script data-cfasync="false" src="js/ai-styles.js?v=174"></script>
+  <script data-cfasync="false" src="js/ai.js?v=174"></script>
+  <script data-cfasync="false" src="js/icons.js?v=174"></script>
+  <script data-cfasync="false" src="js/board.js?v=174"></script>
+  <script data-cfasync="false" src="js/globeboard.js?v=174"></script>
+  <script data-cfasync="false" src="js/camera.js?v=174"></script>
+  <script data-cfasync="false" src="js/minimap.js?v=174"></script>
+  <script data-cfasync="false" src="js/net.js?v=174"></script>
+  <script data-cfasync="false" src="js/extras.js?v=174"></script>
+  <script data-cfasync="false" src="js/hexmenu.js?v=174"></script>
+  <script data-cfasync="false" src="js/panelboxes.js?v=174"></script>
+  <script data-cfasync="false" src="js/seaticons.js?v=174"></script>
+  <script data-cfasync="false" src="js/mapoptions.js?v=174"></script>
+  <script data-cfasync="false" src="js/gameoptions.js?v=174"></script>
+  <script data-cfasync="false" src="js/turnreport.js?v=174"></script>
+  <script data-cfasync="false" src="js/sounds.js?v=174"></script>
+  <script data-cfasync="false" src="js/music.js?v=174"></script>
+  <script data-cfasync="false" src="js/game.js?v=174"></script>
+  <script data-cfasync="false" src="js/endchart.js?v=174"></script>
+  <script data-cfasync="false" src="js/dock.js?v=174"></script>
 </body>
 </html>
