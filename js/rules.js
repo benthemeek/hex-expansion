@@ -3,7 +3,7 @@ MODULE: rules.js
 ROLE: Library (used by ai.js and game.js on index.html)
 PURPOSE: The game rules, with no drawing: new game for 2-4 seats plus the wild (a fifth side that never moves but owns all unclaimed land and the wild cities, and feeds its land through its cities like a player), supply lines (by land from your cities; sea lanes from your coastal cities and working harbours; land next to your supplied ship is supplied by it), income (cities, the gold capital worth more, farms, fort ruins; land earns nothing), new armies each turn (1 per city + land + barracks; unused ones and unspent resources are kept, no limits), taking a hex using up one of your armies beside it, landmarks, what a click on a hex would do (place, pick up, attack with dice, land across water, hit a city, build, place a ship on water, sink an enemy ship, or bomb an enemy hex clear of armies, ships and buildings), doing it, starving landings, cut-off land going to whoever cut it off, starving wild land, routing the defenders of a captured city, handing enclosed open land to whoever surrounds it, knocking out sides with no cities, and spotting the winner (last side standing, or at the turn limit the most cities, then the most land).
 INPUT: Rules.newGame(seed, {size: "small"|"medium"|"large", shape: "flat"|"globe" (default flat), fogOff: true (whole map known), fov: true (field of view), seats: {1..4: "human"|"computer"|"off"}, turnLimit: turns (0 = none)}); Rules.option(game, player, tile, [building kind or "bomb"]); Rules.act(game, player, tile, [building kind or "bomb"]); Rules.endTurn(game); Rules.stats(game, player); Rules.winChance(attack, defence).
-OUTPUT: window.Rules = {SETTINGS, SIZES, NAMES, WILD, isSeat, newGame, updateSupply, stats, attackInfo, winChance, odds (chance to win one roll against a hex or city), cityNeed (a city's defence dice), starvingTo, option, act, endTurn, inner (helpers shared with turns.js)}. A game is {seed, size, seats, turnLimit, (players[seat].supply: armies left to place or spend this turn), order: [seat ids in turn order], out: {seat: true}, map, turn, current, winner (0 none, a seat, or -1 no winner), players: {seat: {bank, gained}}, log: [text], fog, lastRoll ({key, win, a: [attacker dice, highest first], d: [defender dice], pairs: [true when the attacker won that pair], by, vs, city, fell: [{key, p}] armies lost on both sides}, for the action just done), lastBomb ({key, p, army} of the last hex bombed)}. winChance and fightOdds are passed through from dice.js.
+OUTPUT: window.Rules = {SETTINGS, ECON (usual cap / resources / armies per city, building and land), econ(g) (this game's numbers: g.rules over ECON), SIZES, NAMES, WILD, isSeat, newGame, updateSupply, stats, attackInfo, winChance, odds (chance to win one roll against a hex or city), cityNeed (a city's defence dice), starvingTo, option, act, endTurn, inner (helpers shared with turns.js)}. A game is {seed, size, seats, turnLimit, (players[seat].supply: armies left to place or spend this turn), order: [seat ids in turn order], out: {seat: true}, map, turn, current, winner (0 none, a seat, or -1 no winner), players: {seat: {bank, gained}}, log: [text], fog, lastRoll ({key, win, a: [attacker dice, highest first], d: [defender dice], pairs: [true when the attacker won that pair], by, vs, city, fell: [{key, p}] armies lost on both sides}, for the action just done), lastBomb ({key, p, army} of the last hex bombed)}. winChance and fightOdds are passed through from dice.js.
 DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window.Buildings), ships.js (window.Ships: armies on water), turns.js (window.Turns: turn start, turn end, turn limit) and dice.js (window.Dice: the dice of a fight and their odds), loaded first.
 
 */
@@ -62,7 +62,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
           wild: opts.custom && opts.custom.wild != null ? opts.custom.wild : Z.wild });             // and the wild cities per quarter
     // Seats that are off leave their cities to the wild; all unclaimed land is the wild's.
     for (const t of map.list) if (t.land && (!t.owner || !order.includes(t.owner))) t.owner = WILD;
-    const g = { seed, size, shape, layout, custom: sc ? null : opts.custom || null, scenario: sc ? sc.id : "", fogOff: !!opts.fogOff, fov: !!opts.fov, seats, order, out: {}, map, turn: 1, current: order[0], winner: 0, log: [], players: {}, lastRoll: null,
+    const g = { seed, size, shape, layout, custom: sc ? null : opts.custom || null, scenario: sc ? sc.id : "", rules: sc ? null : opts.rules || null, fogOff: !!opts.fogOff, fov: !!opts.fov, seats, order, out: {}, map, turn: 1, current: order[0], winner: 0, log: [], players: {}, lastRoll: null,
       startedAt: Date.now(), history: [],   // when the game began (game clock) and each turn's numbers per side (end-of-game charts, Turns.record)
       turnLimit: opts.turnLimit > 0 ? opts.turnLimit : 0 };
     order.forEach((p, i) => { g.players[p] = { bank: Math.round(SETTINGS.lateBonus * i / (order.length - 1)), gained: 0, supply: 0 }; });
@@ -103,6 +103,18 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     return (sc && sc.bonus && sc.bonus[p]) || 0;
   }
 
+  // What each city, building and patch of land gives (army cap, resources, new armies each turn). A game made with
+  // "Customize game options" (gameoptions.js) keeps its own numbers in g.rules; the rest use these usual ones.
+  const ECON = {
+    capCity: SETTINGS.capCity, cityIncome: SETTINGS.cityIncome, cityArmies: SETTINGS.cityArmies,
+    capFarm: SETTINGS.capFarm, farmIncome: SETTINGS.farmIncome, farmArmies: 0,
+    capBarracks: 0, barracksIncome: 0, barracksArmies: SETTINGS.barracksArmies,
+    capHarbour: 0, harbourIncome: SETTINGS.harbourIncome, harbourArmies: 0,
+    landEvery: SETTINGS.capLand, capLand: 1, landIncome: 0, landArmies: 1,   // per this many hexes: cap counts all land, armies and resources supplied land
+    capBase: 0, baseIncome: SETTINGS.baseIncome, baseArmies: 0,              // every turn whatever you hold (Pendulous: a flat 100 cap, 5 resources, 3 armies)
+  };
+  const econ = (g) => (g && g.rules ? Object.assign({}, ECON, g.rules) : ECON);
+
   function stats(g, p) {
     let land = 0, supplied = 0, cities = 0, homes = 0, armies = 0, ruins = 0;
     for (const t of g.map.list) {
@@ -116,12 +128,14 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     }
     armies += S.count(g, p);                                    // ships are armies too
     const farms = B.count(g, p, "farm"), barracks = B.count(g, p, "barracks"), harbours = B.count(g, p, "harbour");
-    const income = SETTINGS.baseIncome + cities * SETTINGS.cityIncome + homes * SETTINGS.homeBonus
-      + farms * SETTINGS.farmIncome + (g.scenario ? 0 : harbours * SETTINGS.harbourIncome) + ruins * SETTINGS.ruinsIncome
+    const E = econ(g), byLand = !g.scenario;                    // historical scenarios: land gives no armies (vast Russia would swamp everyone)
+    const per = Math.max(1, E.landEvery), landSteps = byLand ? Math.floor(supplied / per) : 0;
+    const income = E.baseIncome + cities * E.cityIncome + homes * SETTINGS.homeBonus
+      + farms * E.farmIncome + barracks * E.barracksIncome + (g.scenario ? 0 : harbours * E.harbourIncome) + ruins * SETTINGS.ruinsIncome
+      + landSteps * E.landIncome
       + (cities ? scenarioBonus(g, p) : 0);                     // historical scenarios: a squeezed side's extra income each turn (allies' money)
-    const byLand = !g.scenario;                                 // historical scenarios: land gives no armies (vast Russia would swamp everyone)
-    const armyIncome = cities * SETTINGS.cityArmies + (byLand ? Math.floor(supplied / SETTINGS.landPerArmy) : 0) + barracks * SETTINGS.barracksArmies;
-    const cap = cities * SETTINGS.capCity + farms * SETTINGS.capFarm + (byLand ? Math.floor(land / SETTINGS.capLand) : 0);
+    const armyIncome = E.baseArmies + cities * E.cityArmies + farms * E.farmArmies + barracks * E.barracksArmies + harbours * E.harbourArmies + landSteps * E.landArmies;
+    const cap = E.capBase + cities * E.capCity + farms * E.capFarm + barracks * E.capBarracks + harbours * E.capHarbour + (byLand ? Math.floor(land / per) * E.capLand : 0);
     return { land, supplied, cities, homes, armies, farms, barracks, harbours, ruins, income, armyIncome, cap };
   }
 
@@ -309,7 +323,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
       if (!t.supplied) return { kind: null, ok: false, text: "Cut off! Reconnect this hex to a city or lose it." };
       const s = stats(g, p);
       if (g.players[p].supply < 1) return { kind: "place", ok: false, text: `No armies left in your supply (you get ${s.armyIncome} more next turn). Pick one up, or wait for next turn.` };
-      if (s.armies >= s.cap) return { kind: "place", ok: false, text: `Army cap reached: ${s.armies} of ${s.cap} armies on the map (${SETTINGS.capCity} per city, ${SETTINGS.capFarm} per farm, 1 per 20 hexes). Take cities, build farms, or pick an army up to move it.` };
+      if (s.armies >= s.cap) return { kind: "place", ok: false, text: `Army cap reached: ${s.armies} of ${s.cap} armies on the map (${g.rules ? "see this game's rules" : `${econ(g).capCity} per city, ${econ(g).capFarm} per farm, ${econ(g).capLand} per ${econ(g).landEvery} hexes`}). Take cities, build farms, or pick an army up to move it.` };
       return { kind: "place", ok: bank >= 1, text: `Place an army${tt}: cost 1${broke}. Armies on the map: ${s.armies} of ${s.cap}.` };
     }
     const a = attackInfo(g, p, t);
@@ -424,6 +438,6 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     return done;
   }
 
-  window.Rules = { SETTINGS, SIZES, NAMES, WILD, isSeat, newGame, updateSupply, stats, attackInfo, winChance, fightOdds, odds, cityNeed, starvingTo, option, act, endTurn, surrender: (g, p) => window.Turns.surrender(g, p),
+  window.Rules = { SETTINGS, ECON, econ, SIZES, NAMES, WILD, isSeat, newGame, updateSupply, stats, attackInfo, winChance, fightOdds, odds, cityNeed, starvingTo, option, act, endTurn, surrender: (g, p) => window.Turns.surrender(g, p),
     inner: { updateSupply, stats, say, plural, patches, give, handOver, gotText, enclose, checkOut } };   // inner: shared with turns.js
 })();

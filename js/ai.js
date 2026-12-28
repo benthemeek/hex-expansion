@@ -1,7 +1,7 @@
 /*
 MODULE: ai.js
 ROLE: Library (used by game.js on index.html)
-PURPOSE: The computer player: picks its next move by scoring every possible action (take cities first, bombard chokepoints that cut enemy land off from its cities, then cut supply lines, take land and buildings, place armies (and ships on water, 2 each: next to coasts and islands it can't reach by land, and growing a sea lane toward a city across the water, since attacks from the water need a supplied lane next to the target) where they help an attack, tip a weak spot, guard its cities (armies beside a city it could lose, most of all the gold capital and where enemy armies gather; it never moves a city's guard away while the city is threatened), move idle armies, buy farms (up to about 1.5 per city, away from the front, not near the turn limit), barracks, and towers on the front beside its cities (+1 defence) with spare resources). It bombs enemy armies (10 resources) that guard a city it is attacking or can reach by sea, or threaten its own cities. When its land stops growing for two turns it changes approach: gathers armies on weak spots, and invests in farms, barracks and towers (to see). It builds harbours (ship launch points) whenever it knows of a city on a far shore, then grows a lane of ships to it and lands next to or on it. It only acts on hexes it can see.
+PURPOSE: (Rule-aware: farms, barracks, harbour fishing and wild land are weighed by what they pay under the game's own rules, Rules.econ.) The computer player: picks its next move by scoring every possible action (take cities first, bombard chokepoints that cut enemy land off from its cities, then cut supply lines, take land and buildings, place armies (and ships on water, 2 each: next to coasts and islands it can't reach by land, and growing a sea lane toward a city across the water, since attacks from the water need a supplied lane next to the target) where they help an attack, tip a weak spot, guard its cities (armies beside a city it could lose, most of all the gold capital and where enemy armies gather; it never moves a city's guard away while the city is threatened), move idle armies, buy farms (up to about 1.5 per city, away from the front, not near the turn limit), barracks, and towers on the front beside its cities (+1 defence) with spare resources). It bombs enemy armies (10 resources) that guard a city it is attacking or can reach by sea, or threaten its own cities. When its land stops growing for two turns it changes approach: gathers armies on weak spots, and invests in farms, barracks and towers (to see). It builds harbours (ship launch points) whenever it knows of a city on a far shore, then grows a lane of ships to it and lands next to or on it. It only acts on hexes it can see.
 INPUT: AI.nextMove(game, player).
 OUTPUT: window.AI = {nextMove}: returns {tile, mode} for the next move (mode = a building kind to build, "bomb", or null), or null when it wants to end its turn.
 DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window.Buildings), rules.js (window.Rules) and ai-styles.js (window.AIStyles: each seat's personality dials), loaded first. Keeps a small note per player on the game (game.aiMemo) to notice stalemates.
@@ -170,13 +170,27 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     return { c: f.take + 0.4 * f.split, loss: armies ? Math.min(armies, f.split + f.lose * pairs) : 0 };
   }
 
-  // What a building on t is worth to p right now (0 = not worth it).
+  // Rule-aware: what a building, or a hex of land, pays under this game's rules compared with the usual rules
+  // (1 = usual, 0 = gives nothing, 2 = twice as much; at most 3). A resource counts 1, a new army 1.5, army room 0.5.
+  const pay = (inc, arm, cap) => inc + 1.5 * arm + 0.5 * cap;
+  const ratio = (a, b) => (b > 0 ? Math.min(3, a / b) : a > 0 ? Math.min(3, a / 1.5) : 0);
+  function worth(g, kind) {
+    const E = R.econ(g), U = R.ECON, cap = (o, k) => o["cap" + k[0].toUpperCase() + k.slice(1)];
+    if (kind === "land") return ratio(pay(E.landIncome, E.landArmies, E.capLand) / Math.max(1, E.landEvery), pay(U.landIncome, U.landArmies, U.capLand) / U.landEvery);
+    return ratio(pay(E[kind + "Income"], E[kind + "Armies"], cap(E, kind)), pay(U[kind + "Income"], U[kind + "Armies"], cap(U, kind)));
+  }
+
+  // What a building on t is worth to p right now (0 = not worth it), scaled by what it pays under this game's rules.
   function buildValue(g, p, t, kind, st, stuck, W) {
+    if (kind === "farm" || kind === "barracks") { const w = worth(g, kind); return w > 0 ? buildValue0(g, p, t, kind, st, stuck, W) * w : 0; }
+    return buildValue0(g, p, t, kind, st, stuck, W);
+  }
+  function buildValue0(g, p, t, kind, st, stuck, W) {
     if (W.expert && g.turnLimit && g.turnLimit - g.turn < 4) return 0;   // Expert: no buildings at the very end
     if (kind === "farm") {
       // Enough farms (1.5 per city), farms on the front line (easily lost), or too late in a limited game: not worth it.
       const farms = g.map.list.filter((x) => x.building === "farm" && x.owner === p).length, enough = Math.max(2, st.cities * W.farms);
-      const capped = st.armies >= st.cap - 1;                          // a farm also lets 1 more army onto the map
+      const capped = R.econ(g).capFarm > 0 && st.armies >= st.cap - 1;   // a farm also lets more armies onto the map (when the rules say so)
       if (farms >= enough && !capped) return 0;
       if (capped && !H.neighbours(g.map, t).some((n) => n.land && seat(n.owner) && n.owner !== p)) return stuck ? 16 : 12;
       if (H.neighbours(g.map, t).some((n) => n.land && seat(n.owner) && n.owner !== p)) return 0;
@@ -201,7 +215,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
       // A harbour also earns +1 resource a turn (fishing), like a farm without the army room: worth building on a quiet
       // shore while there's time to repay it (not in historical scenarios, where harbours only launch ships).
       const fishing = g.scenario || (g.turnLimit && g.turnLimit - g.turn < 7)
-        || H.neighbours(g.map, t).some((n) => n.land && seat(n.owner) && n.owner !== p) ? 0 : (stuck ? 7 : 4);
+        || H.neighbours(g.map, t).some((n) => n.land && seat(n.owner) && n.owner !== p) ? 0 : (stuck ? 7 : 4) * worth(g, "harbour");
       if (!fresh.length) return fishing;
       let v = 0;
       for (const c of g.map.list) {
@@ -252,6 +266,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     let leader = 0;
     if (W.expert) { let most = -1; for (const e of g.order) if (e !== p && !g.out[e]) { const c = R.stats(g, e).cities; if (c > most) { most = c; leader = e; } } }
     const targets = W.reach ? reachTargets(g, p) : [];
+    const landPull = 0.6 + 0.4 * worth(g, "land");   // rule-aware: land that pays more (e.g. an army every 7 hexes) is grabbed harder
     const opts = [];
     for (const t of g.map.list) {
       if (!t.land && !t.army && !window.Ships.launchFrom(g, p, t)) continue;   // water: only ships, and spots to launch one
@@ -298,6 +313,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
             if (own <= 2 && (unknown || reachValue(targets, t) > 0)) s += (3 - own) * 4 * W.spear;
           }
           if (W.expert && g.turn <= 10) s *= 1.3;                                        // Expert: land early pays for the whole game
+          s *= landPull;
         } else s = 12;
         s *= c;                                                                          // weigh by the dice odds
         s -= 1;                                                                          // taking it spends an army from our supply

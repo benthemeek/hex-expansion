@@ -704,3 +704,13 @@ fieldset.setsec.off > *:not(legend) { display: none; }           /* Map options:
    ignores swipes entirely (taps still work), so a stray swipe there can't move the page either. */
 html, body { overscroll-behavior: none; }
 @media (max-width: 900px) { .dock { touch-action: none; overscroll-behavior: contain; } }
+
+/* Game rules table (gameoptions.js): small number boxes; a number changed from the usual is gold */
+.rutable { border-collapse: collapse; width: 100%; margin: 4px 0 6px; }
+.rutable th { font-size: 12px; font-weight: 600; text-align: center; padding: 2px 4px; line-height: 1.2; }
+.rutable td { padding: 3px 4px; text-align: center; }
+.rutable td.ru-name { text-align: left; white-space: nowrap; }
+.rutable input[type=number] { width: 3.6em; padding: 3px 4px; text-align: center; margin: 0; }
+.rutable .ru-name input[type=number] { width: 3em; padding: 1px 3px; }
+.rutable input.changed { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); color: var(--gold); }
+.ru-presets { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 2px; }

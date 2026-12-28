@@ -70,14 +70,20 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
       + `<button type="button" class="hm-close" title="Close (Esc)">✕</button></span></span>`;
     const lead = main.kind ? `<b class="hm-lead${main.ok ? "" : " no"}">${mainLabel(main, t)}</b>` : "";
     // Your own city or building: what it gives you every turn, in green (part of the help text, so the eye hides it).
-    const S = R.SETTINGS, plus = (n, what) => `<span class="hm-give">+${n}</span> ${what}`;
+    const S = Object.assign({}, R.SETTINGS, R.econ(g)), plus = (n, what) => `<span class="hm-give">+${n}</span> ${what}`;
     let gives = "";
     if (t.owner === p && t.city) {
       gives = `<div class="hm-gives"><b>${t.home ? "Gold capital" : "Your city"}</b> gives every turn: ${plus(S.cityIncome + (t.home ? S.homeBonus : 0), "💰")} · ${plus(S.cityArmies, "⚔")}<br>and room for ${plus(S.capCity, "armies")} on the map</div>`;
     } else if (t.owner === p && t.building) {
       const working = B.working(t, p), name = B.TYPES[t.building].name;
-      const what = { farm: `${plus(S.farmIncome, "💰")} a turn · room for ${plus(S.capFarm, "army")}`, barracks: `${plus(S.barracksArmies, "⚔")} a turn`,
-        harbour: g.scenario ? "ships can be placed beside it (no fishing income in scenarios)" : `${plus(S.harbourIncome, "💰")} a turn (fishing) · ships can be placed beside it`, tower: "+1 defence here, and sees 4 hexes around" }[t.building] || "";
+      // farm / barracks / harbour: whatever this game's rules give (resources and armies a turn, army room), only the parts that aren't 0
+      const give = (k, extra) => {
+        const inc = k === "harbour" && g.scenario ? 0 : S[k + "Income"], arm = S[k + "Armies"], cap = S["cap" + k[0].toUpperCase() + k.slice(1)];
+        const bits = [inc ? plus(inc, "💰") : "", arm ? plus(arm, "⚔") : ""].filter(Boolean).join(" · ");
+        return [bits ? bits + " a turn" : "", cap ? `room for ${plus(cap, cap === 1 ? "army" : "armies")}` : "", extra].filter(Boolean).join(" · ") || "nothing in this game's rules";
+      };
+      const what = { farm: give("farm"), barracks: give("barracks"),
+        harbour: give("harbour", g.scenario ? "ships can be placed beside it (no fishing income in scenarios)" : "ships can be placed beside it"), tower: "+1 defence here, and sees 4 hexes around" }[t.building] || "";
       gives = `<div class="hm-gives"><b>Your ${name.toLowerCase()}</b>: ${working ? what : "not working yet (from your next turn, while supplied)"}</div>`;
     }
     let html = `<div class="hm-top${helpOn ? "" : " hm-compact"}">${icons}${helpOn ? `<div class="hm-text">${gives}${lead}${decorate(main.text || "")}</div>` : ""}</div>`;

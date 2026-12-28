@@ -31,8 +31,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   const humans = () => g.order.filter((p) => g.seats[p] === "human");
   const sfx = (k, t) => { if (window.Sounds) window.Sounds.play(k === "siege" ? "attack" : k === "place" && t && !t.land ? "drop" : k); };   // sounds.js (a ship placed on water: drop)
   const isHuman = (p) => g.seats[p] === "human";
-  let turnReport = false;                          // experiment: "Your Turn" screen every turn with every side's numbers (setup checkbox, saved on this device)
-  try { turnReport = localStorage.getItem("turnReport") === "1"; } catch (e) { /* private mode */ }
+  let turnReport = true;                           // "Your Turn" screen every turn with every side's numbers: on by default (setup checkbox; every New game starts with it ticked)
   const demo = () => humans().length === 0;
   const seatValue = (p) => (g.seats[p] === "computer" ? (g.styles && g.styles[p]) || "balanced" : g.seats[p] || "off");   // as in the setup menus
   const cpu = (p) => window.AIStyles.label(g, p) + " computer";
@@ -355,13 +354,13 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     run++;
     const Z = R.SIZES[size] || R.SIZES.medium;
     const sp = window.AIStyles.split(seats);       // setup values -> human / computer / off seats + computer styles
-    g = R.newGame(seed, { size, shape, layout: vis.layout, scenario: vis.scenario, custom: vis.custom || null, fogOff: !!vis.fogOff, fov: !!vis.fov, seats: sp.seats, turnLimit: limit === undefined || isNaN(limit) ? (vis.scenario ? 0 : Z.turns) : limit });   // a scenario brings its own turn limit
+    g = R.newGame(seed, { size, shape, layout: vis.layout, scenario: vis.scenario, custom: vis.custom || null, rules: vis.rules || null, fogOff: !!vis.fogOff, fov: !!vis.fov, seats: sp.seats, turnLimit: limit === undefined || isNaN(limit) ? (vis.scenario ? 0 : Z.turns) : limit });   // a scenario brings its own turn limit
     g.styles = sp.styles;
     hover = null; tapped = null; busy = false; buildMode = null; curtain = false; lastHuman = 0; lastDice = null; fell = [];
     bannerShown = false; $("winbanner").hidden = true;
     $("cover").hidden = true;
     const code = [1, 2, 3, 4].map((p) => LETTER[seatValue(p)] || "-").join("");
-    history.replaceState(null, "", `?seed=${seed}&size=${g.size}&seats=${code}&limit=${g.turnLimit}` + (g.shape === "globe" ? "&shape=globe" : "") + (g.layout === "random" ? "&layout=random" : "") + (g.scenario ? `&scenario=${g.scenario}` : "") + (g.custom && window.MapOptions ? `&map=${window.MapOptions.code(g.custom)}` : "") + (g.fogOff ? "&fog=off" : "") + (g.fov ? "" : "&fov=off") + (turnSecs ? `&timer=${turnSecs}` : "") + (menuUI ? "" : "&menu=0"));
+    history.replaceState(null, "", `?seed=${seed}&size=${g.size}&seats=${code}&limit=${g.turnLimit}` + (g.shape === "globe" ? "&shape=globe" : "") + (g.layout === "random" ? "&layout=random" : "") + (g.scenario ? `&scenario=${g.scenario}` : "") + (g.custom && window.MapOptions ? `&map=${window.MapOptions.code(g.custom)}` : "") + (g.rules && window.GameOptions ? `&rules=${window.GameOptions.code(g.rules)}` : "") + (g.fogOff ? "&fog=off" : "") + (g.fov ? "" : "&fov=off") + (turnSecs ? `&timer=${turnSecs}` : "") + (menuUI ? "" : "&menu=0"));
     Camera.resetFingers(); Camera.setWorld(Board.worldBox(g)); globeSpin();
     if (window.ScenarioInfo) window.ScenarioInfo.howto(g.scenario);
     next();
@@ -423,9 +422,10 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     }
     $("setseed").value = "";
     if (window.MapOptions) window.MapOptions.show(null);              // the Map options box: hidden until Custom map is ticked
+    if (window.GameOptions) { window.GameOptions.show(g && g.rules); $("setrules").checked = false; window.GameOptions.refresh(); }   // Game rules: unticked, but last game's numbers kept in the table
     try { scenarioAbout(); } catch (e) { /* not set up yet */ }
     $("setsimple").checked = Board.isSimple();
-    $("setreport").checked = turnReport;
+    $("setreport").checked = true;                 // Previous Turn Report: ticked on every New game screen
     $("setup").showModal();
   }
   // Setup: the historical scenarios (scenarios.js), and what the chosen one is about.
@@ -455,12 +455,11 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     $("setuperr").textContent = "";
     $("setup").close();
     Board.setSimple($("setsimple").checked);
-    turnReport = $("setreport").checked;
-    try { localStorage.setItem("turnReport", turnReport ? "1" : "0"); } catch (e) { /* private mode */ }
+    turnReport = $("setreport").checked;           // this game only: the next New game screen ticks it again
     const lim = $("setlimit").value;
     if (!$("setcustom").checked && !$("setscenario").value) { $("setsize").value = "small"; $("setshape").value = "flat"; $("setlayout").value = "mirror"; $("setseed").value = ""; }   // no custom map: the usual Small map
     newGame(parseInt($("setseed").value, 10), $("setsize").value, seats, parseInt($("settimer").value, 10), lim === "auto" ? undefined : parseInt(lim, 10), $("setshape").value,
-      { fogOff: $("setfog").value === "off", fov: $("setfov").value === "on", layout: $("setlayout").value, scenario: $("setscenario").value, custom: window.MapOptions ? window.MapOptions.read() : null });
+      { fogOff: $("setfog").value === "off", fov: $("setfov").value === "on", layout: $("setlayout").value, scenario: $("setscenario").value, custom: window.MapOptions ? window.MapOptions.read() : null, rules: window.GameOptions ? window.GameOptions.read() : null });
   });
   $("setupcancel").addEventListener("click", () => $("setup").close());
 
@@ -510,6 +509,6 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   if (params.get("watch") === "1") { seats[1] = "balanced"; seats[2] = "balanced"; }
   if (/^[a-f0-9]{10}$/.test(params.get("online") || "")) startOnline(params.get("online"));
   else newGame(parseInt(params.get("seed"), 10), params.get("size") || (fresh ? "small" : "medium"), seats, parseInt(params.get("timer"), 10), parseInt(params.get("limit"), 10), params.get("shape") || "flat",
-    { fogOff: params.get("fog") === "off", fov: params.get("fov") !== "off", layout: params.get("layout") === "random" ? "random" : "mirror", scenario: params.get("scenario") || "", custom: window.MapOptions ? window.MapOptions.parse(params.get("map")) : null });   // field of view is on unless the address says fov=off
+    { fogOff: params.get("fog") === "off", fov: params.get("fov") !== "off", layout: params.get("layout") === "random" ? "random" : "mirror", scenario: params.get("scenario") || "", custom: window.MapOptions ? window.MapOptions.parse(params.get("map")) : null, rules: window.GameOptions ? window.GameOptions.parse(params.get("rules")) : null });   // field of view is on unless the address says fov=off
   if ((params.get("setup") === "1" || fresh) && !params.get("online")) openSetup(false);   // from the lobby's Single player button: pick seats, size and styles first
 })();
