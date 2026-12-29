@@ -486,7 +486,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     Board.setSimple($("setsimple").checked);
     turnReport = $("setreport").checked;           // this game only: the next New game screen ticks it again
     const lim = $("setlimit").value;
-    if (!$("setcustom").checked && !$("setscenario").value) { $("setsize").value = "small"; $("setshape").value = "flat"; $("setlayout").value = "mirror"; $("setseed").value = ""; }   // no custom map: the usual Small map
+    if (!$("setcustom").checked && !$("setscenario").value) { $("setlayout").value = "mirror"; $("setseed").value = ""; }   // Map options: Simple = the chosen size and type with the usual layout and amounts
     newGame(parseInt($("setseed").value, 10), $("setsize").value, seats, parseInt($("settimer").value, 10), lim === "auto" ? undefined : parseInt(lim, 10), $("setshape").value,
       { fogOff: $("setfog").value === "off", fov: $("setfov").value === "on", layout: $("setlayout").value, scenario: $("setscenario").value, custom: window.MapOptions ? window.MapOptions.read() : null, rules: window.GameOptions ? window.GameOptions.read() : null });
   });

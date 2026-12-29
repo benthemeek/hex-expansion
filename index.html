@@ -5,7 +5,7 @@ ROLE: App (Hex Expansion)
 PURPOSE: The Hex Expansion game page: a big turn counter at the top, a big game-over banner, the setup screen (map size, seats, turn limit, turn timer), the zoomable hex map, a small whole-map key at the top of the panel, your resources, every side's numbers, the land bar, buttons and a short how-to-play.
 INPUT: Opened in a browser from server.js; optional ?seed=N&size=small|medium|large&seats=hc-- to replay a map, or ?online=<game id> for an online game (from lobby.html), or ?setup=1 to open the setup screen first (the lobby's Single player button).
 OUTPUT: The playable game (local games are not saved; online games are kept by the server).
-DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js, js/ai-styles.js, js/ai.js, js/icons.js, js/animations.js, js/board.js, js/camera.js, js/extras.js, js/music.js, js/game.js (loaded in that order); music/*.mp3 (CC0 tracks, see the Credits dialog).
+DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js, js/ai-styles.js, js/ai.js, js/icons.js, js/animations.js, js/board.js, js/camera.js, js/extras.js, js/music.js, js/game.js, js/setuplayout.js (loaded in that order); music/*.mp3 (CC0 tracks, see the Credits dialog).
 
 -->
 <html lang="en">
@@ -13,16 +13,16 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Hex Expansion</title>
-  <link rel="icon" type="image/svg+xml" href="logo.svg?v=179">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=179">
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=183">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=183">
   <meta name="apple-mobile-web-app-title" content="Hex Expansion">
-  <link rel="manifest" href="manifest.webmanifest?v=179">
+  <link rel="manifest" href="manifest.webmanifest?v=183">
   <meta name="theme-color" content="#1e2130">
-  <link rel="stylesheet" href="style.css?v=179">
+  <link rel="stylesheet" href="style.css?v=183">
 </head>
 <body>
   <header>
-    <h1><img src="logo.svg?v=179" class="logo-sm" alt=""> Hex Expansion</h1>
+    <h1><img src="logo.svg?v=183" class="logo-sm" alt=""> Hex Expansion</h1>
     <span id="turn">Loading…</span>
     <div id="turncount" class="turncount" title="Turn counter"><span class="tc-label">TURN</span> <b id="tcnum">1</b><span id="tcof"></span><span id="gameclock" class="gameclock" title="Game time: hours and minutes since this game began">0h 00m</span><span id="seaticons" class="seaticons"></span><span class="tcaudio"><button id="tcsound" class="tcbtn tcnote" type="button" title="Sound effects on/off" aria-label="Sound effects on/off"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4.5v15L7 15H3z"/><path class="tc-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.3 5.7a9 9 0 0 1 0 12.6"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></button><button id="tcmusic" class="tcbtn tcnote" type="button" title="Music on/off" aria-label="Music on/off"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 20 2v13.2a3.2 2.6 -20 1 1-2-2.3V6.3L11 7.9v9.3a3.2 2.6 -20 1 1-2-2.3z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></button><button id="tcsimple" class="tcbtn tcnote" type="button" title="Simple graphics on/off" aria-label="Simple graphics on/off"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 19.6 7.6v8.8L12 20.8 4.4 16.4V7.6z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></button></span></div>
   </header>
@@ -149,47 +149,20 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   </div>
   <dialog id="setup">
     <form id="setupform">
-      <div class="welcome"><img src="logo.svg?v=179" class="logo-big" alt="Hex Expansion logo: a castle on a hex with dice in the four colours"><div class="welcome-name">Hex Expansion</div></div>
+      <div class="welcome"><img src="logo.svg?v=183" class="logo-big" alt="Hex Expansion logo: a castle on a hex with dice in the four colours"><div class="welcome-name">Hex Expansion</div></div>
       <h2>New game</h2>
-      <fieldset id="mapsec" class="setsec">
-        <legend><label class="check"><input type="checkbox" id="setcustom"> Map options: custom map</label></legend>
-        <p class="small">Change the map's size, shape, water and cities. Untick for the usual Small map.</p>
-      <label>Map size <select id="setsize">
-        <option value="small">Small (about 270 hexes)</option>
-        <option value="medium" selected>Medium (about 550 hexes)</option>
-        <option value="large">Large (about 1000 hexes)</option>
-      </select></label>
-      <label>Map shape <select id="setshape">
-        <option value="flat" selected>Flat (the usual map)</option>
-        <option value="globe">Globe (a round world with no edge: drag to turn it)</option>
-      </select></label>
-      <label>Map layout <select id="setlayout">
-        <option value="mirror" selected>Mirrored: every side's quarter is a copy (fairest)</option>
-        <option value="random">Random quarters: same amounts of everything in each quarter, in random places (flat maps)</option>
-      </select></label>
-      <label>Map number <input id="setseed" type="number" min="1" placeholder="random"></label>
-        <div class="mo-head small">Amounts (tick one to change it; unticked = the usual amount)</div>
-        <div class="mo-row"><label class="check"><input type="checkbox" id="mo-water-on"> Water</label><input type="range" id="mo-water" min="5" max="40" value="25"><span id="mo-water-val" class="mo-val"></span></div>
-        <div class="mo-row"><label class="check"><input type="checkbox" id="mo-hills-on"> Hills</label><input type="range" id="mo-hills" min="0" max="30" value="8"><span id="mo-hills-val" class="mo-val"></span></div>
-        <div class="mo-row"><label class="check"><input type="checkbox" id="mo-forests-on"> Forest</label><input type="range" id="mo-forests" min="0" max="30" value="10"><span id="mo-forests-val" class="mo-val"></span></div>
-        <div class="mo-row"><label class="check"><input type="checkbox" id="mo-homes-on"> Home cities</label><input type="range" id="mo-homes" min="1" max="7" value="4"><span id="mo-homes-val" class="mo-val"></span></div>
-        <div class="mo-row"><label class="check"><input type="checkbox" id="mo-wild-on"> Wild cities</label><input type="range" id="mo-wild" min="0" max="10" value="3"><span id="mo-wild-val" class="mo-val"></span></div>
-        <label>Water style <select id="mo-style">
-          <option value="mixed">Mixed: the usual sea, lakes and islands</option>
-          <option value="lakes">Lakes: separate pools of 6 to 30 water hexes</option>
-          <option value="rivers">Rivers: winding bands 2 to 3 hexes wide, with land crossings</option>
-          <option value="seas">Seas: ocean round the edge, a home island each and smaller islands</option>
-        </select></label>
-        <label class="check"><input type="checkbox" id="mo-ruins" checked> Fort ruins in the wild</label>
-        <label class="check"><input type="checkbox" id="mo-farms" checked> Starting farms</label>
-        <p class="small">Water, hills and forest are shares of the whole map (mirrored maps always keep some water). Very wet small maps may fit fewer wild cities.</p>
-      </fieldset>
-      <fieldset class="setsec">
-        <legend>Game options</legend>
-      <label>Scenario <select id="setscenario">
+      <fieldset class="setsec" id="gamebox">
+        <legend>Game options <span class="modepick"><label class="check"><input type="checkbox" id="gamesimple" checked> Simple</label><label class="check"><input type="checkbox" id="gameadv"> Advanced</label></span></legend>
+        <label class="check"><input type="checkbox" id="setscen-on"> Scenario: play a historical war on its real map</label>
+        <div id="scenpick" hidden>
+          <div class="scenchosen">Chosen: <b id="scenchosen">none yet: pick one below</b></div>
+          <div id="scenlist" class="scenlist"></div>
+          <div id="scenarioabout" class="small scenabout"></div>
+        </div>
+      <label hidden>Scenario <select id="setscenario">
         <option value="" selected>None: a new random map</option>
       </select></label>
-      <div id="scenarioabout" class="small scenabout"></div>
+              <div id="gameadvopts" hidden>
       <label>Fog of war <select id="setfog">
         <option value="on" selected>On: unexplored land is hidden</option>
         <option value="off">Off: the whole map is known from the start</option>
@@ -214,16 +187,54 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
         <option value="120">2 minutes</option>
         <option value="300">5 minutes</option>
       </select></label>
-      <label class="check"><input type="checkbox" id="setsimple"> Simple graphics: flat hexes and fewer shapes (faster on slow devices; saved on this device)</label>
       <label class="check"><input type="checkbox" id="setreport"> Enable Previous Turn Report at the start of a turn</label>
-      </fieldset>
-      <fieldset id="rulesec" class="setsec">
+      <fieldset id="rulesec" class="setsec setrules">
         <legend><label class="check"><input type="checkbox" id="setrules"> Game rules: customize game options</label></legend>
         <p class="small">What each thing you hold gives you. Untick for the usual rules. Changed numbers are highlighted.</p>
         <table id="ru-table" class="rutable"></table>
         <p class="small">Army cap = how many armies and ships you may have on the map. Hex control: cap counts all your land; resources and armies count supplied land.
           Every turn: given whatever you hold. Not in the table: +2 resources for a gold capital, +1 for held fort ruins. Buildings only pay while supplied. Computers play the same rules but were trained on the usual ones. Single player only.</p>
         <div class="ru-presets"><span class="small">Presets:</span> <button type="button" data-preset="usual">Usual rules</button> <button type="button" data-preset="pendulous">Variant 1</button> <button type="button" data-preset="risk">Variant 2</button></div>
+      </fieldset>
+        </div>
+        <input type="checkbox" id="setsimple" hidden>
+      </fieldset>
+      <fieldset class="setsec" id="mapbox">
+        <legend>Map options <span class="modepick"><label class="check"><input type="checkbox" id="mapsimple" checked> Simple</label><label class="check"><input type="checkbox" id="setcustom"> Advanced</label></span></legend>
+        <div class="setrow" id="mapbasic">
+          <label>Size <select id="setsize">
+            <option value="small">Small (270 hexes)</option>
+            <option value="medium" selected>Medium (550 hexes)</option>
+            <option value="large">Large (1000 hexes)</option>
+          </select></label>
+          <label>Type <select id="setshape">
+            <option value="flat" selected>Flat</option>
+            <option value="globe">Globe (round world)</option>
+          </select></label>
+        </div>
+      <fieldset id="mapsec" class="setsec setinner">
+        <p class="small">Layout, map number, water, hills, forest and cities. Tick Simple for the usual amounts.</p>
+      <label>Map layout <select id="setlayout">
+        <option value="mirror" selected>Mirrored: every side's quarter is a copy (fairest)</option>
+        <option value="random">Random quarters: same amounts of everything in each quarter, in random places (flat maps)</option>
+      </select></label>
+      <label>Map number <input id="setseed" type="number" min="1" placeholder="random"></label>
+        <div class="mo-head small">Amounts (tick one to change it; unticked = the usual amount)</div>
+        <div class="mo-row"><label class="check"><input type="checkbox" id="mo-water-on"> Water</label><input type="range" id="mo-water" min="5" max="40" value="25"><span id="mo-water-val" class="mo-val"></span></div>
+        <div class="mo-row"><label class="check"><input type="checkbox" id="mo-hills-on"> Hills</label><input type="range" id="mo-hills" min="0" max="30" value="8"><span id="mo-hills-val" class="mo-val"></span></div>
+        <div class="mo-row"><label class="check"><input type="checkbox" id="mo-forests-on"> Forest</label><input type="range" id="mo-forests" min="0" max="30" value="10"><span id="mo-forests-val" class="mo-val"></span></div>
+        <div class="mo-row"><label class="check"><input type="checkbox" id="mo-homes-on"> Home cities</label><input type="range" id="mo-homes" min="1" max="7" value="4"><span id="mo-homes-val" class="mo-val"></span></div>
+        <div class="mo-row"><label class="check"><input type="checkbox" id="mo-wild-on"> Wild cities</label><input type="range" id="mo-wild" min="0" max="10" value="3"><span id="mo-wild-val" class="mo-val"></span></div>
+        <label>Water style <select id="mo-style">
+          <option value="mixed">Mixed: the usual sea, lakes and islands</option>
+          <option value="lakes">Lakes: separate pools of 6 to 30 water hexes</option>
+          <option value="rivers">Rivers: winding bands 2 to 3 hexes wide, with land crossings</option>
+          <option value="seas">Seas: ocean round the edge, a home island each and smaller islands</option>
+        </select></label>
+        <label class="check"><input type="checkbox" id="mo-ruins" checked> Fort ruins in the wild</label>
+        <label class="check"><input type="checkbox" id="mo-farms" checked> Starting farms</label>
+        <p class="small">Water, hills and forest are shares of the whole map (mirrored maps always keep some water). Very wet small maps may fit fewer wild cities.</p>
+      </fieldset>
       </fieldset>
       <fieldset class="setsec">
         <legend>Players</legend>
@@ -237,7 +248,7 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
       </fieldset>
       <p id="setuperr" class="err"></p>
       <div class="buttons"><button class="primary" type="submit">Start</button><button type="button" id="setupcancel">Cancel</button>
-        <span class="setextra"><button type="button" id="setmusic" class="audbtn" title="Background music on or off"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 20 2v13.2a3.2 2.6 -20 1 1-2-2.3V6.3L11 7.9v9.3a3.2 2.6 -20 1 1-2-2.3z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Music: on</span></button><button type="button" id="setcredits">Credits</button></span></div>
+        <span class="setextra"><button type="button" id="setsimplebtn" class="audbtn" title="Simple graphics: flat hexes and fewer shapes (faster on slow devices; saved on this device)"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 19.6 7.6v8.8L12 20.8 4.4 16.4V7.6z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Simple graphics: off</span></button><button type="button" id="setmusic" class="audbtn" title="Background music on or off"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 20 2v13.2a3.2 2.6 -20 1 1-2-2.3V6.3L11 7.9v9.3a3.2 2.6 -20 1 1-2-2.3z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Music: on</span></button><button type="button" id="setcredits">Credits</button></span></div>
     </form>
   </dialog>
   <dialog id="credits">
@@ -265,46 +276,47 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
     </div>
     <div class="buttons"><button type="button" id="creditsclose" class="primary">Close</button></div>
   </dialog>
-  <script data-cfasync="false" src="js/globe-geo.js?v=179"></script>
-  <script data-cfasync="false" src="js/hexgrid.js?v=179"></script>
-  <script data-cfasync="false" src="js/waterstyles.js?v=179"></script>
-  <script data-cfasync="false" src="js/randommap.js?v=179"></script>
-  <script data-cfasync="false" src="js/geo-europe.js?v=179"></script>
-  <script data-cfasync="false" src="js/scenario-europe1805.js?v=179"></script>
-  <script data-cfasync="false" src="js/scenario-sevenyears1756.js?v=179"></script>
-  <script data-cfasync="false" src="js/scenario-civilwar1861.js?v=179"></script>
-  <script data-cfasync="false" src="js/scenario-ww1914.js?v=179"></script>
-  <script data-cfasync="false" src="js/scenario-thirtyyears1618.js?v=179"></script>
-  <script data-cfasync="false" src="js/scenario-hundredyears1415.js?v=179"></script>
-  <script data-cfasync="false" src="js/scenarios.js?v=179"></script>
-  <script data-cfasync="false" src="js/scenarioinfo.js?v=179"></script>
-  <script data-cfasync="false" src="js/globemap.js?v=179"></script>
-  <script data-cfasync="false" src="js/fog.js?v=179"></script>
-  <script data-cfasync="false" src="js/buildings.js?v=179"></script>
-  <script data-cfasync="false" src="js/ships.js?v=179"></script>
-  <script data-cfasync="false" src="js/dice.js?v=179"></script>
-  <script data-cfasync="false" src="js/turns.js?v=179"></script>
-  <script data-cfasync="false" src="js/rules.js?v=179"></script>
-  <script data-cfasync="false" src="js/ai-styles.js?v=179"></script>
-  <script data-cfasync="false" src="js/ai.js?v=179"></script>
-  <script data-cfasync="false" src="js/icons.js?v=179"></script>
-  <script data-cfasync="false" src="js/animations.js?v=179"></script>
-  <script data-cfasync="false" src="js/board.js?v=179"></script>
-  <script data-cfasync="false" src="js/globeboard.js?v=179"></script>
-  <script data-cfasync="false" src="js/camera.js?v=179"></script>
-  <script data-cfasync="false" src="js/minimap.js?v=179"></script>
-  <script data-cfasync="false" src="js/net.js?v=179"></script>
-  <script data-cfasync="false" src="js/extras.js?v=179"></script>
-  <script data-cfasync="false" src="js/hexmenu.js?v=179"></script>
-  <script data-cfasync="false" src="js/panelboxes.js?v=179"></script>
-  <script data-cfasync="false" src="js/seaticons.js?v=179"></script>
-  <script data-cfasync="false" src="js/mapoptions.js?v=179"></script>
-  <script data-cfasync="false" src="js/gameoptions.js?v=179"></script>
-  <script data-cfasync="false" src="js/turnreport.js?v=179"></script>
-  <script data-cfasync="false" src="js/sounds.js?v=179"></script>
-  <script data-cfasync="false" src="js/music.js?v=179"></script>
-  <script data-cfasync="false" src="js/game.js?v=179"></script>
-  <script data-cfasync="false" src="js/endchart.js?v=179"></script>
-  <script data-cfasync="false" src="js/dock.js?v=179"></script>
+  <script data-cfasync="false" src="js/globe-geo.js?v=183"></script>
+  <script data-cfasync="false" src="js/hexgrid.js?v=183"></script>
+  <script data-cfasync="false" src="js/waterstyles.js?v=183"></script>
+  <script data-cfasync="false" src="js/randommap.js?v=183"></script>
+  <script data-cfasync="false" src="js/geo-europe.js?v=183"></script>
+  <script data-cfasync="false" src="js/scenario-europe1805.js?v=183"></script>
+  <script data-cfasync="false" src="js/scenario-sevenyears1756.js?v=183"></script>
+  <script data-cfasync="false" src="js/scenario-civilwar1861.js?v=183"></script>
+  <script data-cfasync="false" src="js/scenario-ww1914.js?v=183"></script>
+  <script data-cfasync="false" src="js/scenario-thirtyyears1618.js?v=183"></script>
+  <script data-cfasync="false" src="js/scenario-hundredyears1415.js?v=183"></script>
+  <script data-cfasync="false" src="js/scenarios.js?v=183"></script>
+  <script data-cfasync="false" src="js/scenarioinfo.js?v=183"></script>
+  <script data-cfasync="false" src="js/globemap.js?v=183"></script>
+  <script data-cfasync="false" src="js/fog.js?v=183"></script>
+  <script data-cfasync="false" src="js/buildings.js?v=183"></script>
+  <script data-cfasync="false" src="js/ships.js?v=183"></script>
+  <script data-cfasync="false" src="js/dice.js?v=183"></script>
+  <script data-cfasync="false" src="js/turns.js?v=183"></script>
+  <script data-cfasync="false" src="js/rules.js?v=183"></script>
+  <script data-cfasync="false" src="js/ai-styles.js?v=183"></script>
+  <script data-cfasync="false" src="js/ai.js?v=183"></script>
+  <script data-cfasync="false" src="js/icons.js?v=183"></script>
+  <script data-cfasync="false" src="js/animations.js?v=183"></script>
+  <script data-cfasync="false" src="js/board.js?v=183"></script>
+  <script data-cfasync="false" src="js/globeboard.js?v=183"></script>
+  <script data-cfasync="false" src="js/camera.js?v=183"></script>
+  <script data-cfasync="false" src="js/minimap.js?v=183"></script>
+  <script data-cfasync="false" src="js/net.js?v=183"></script>
+  <script data-cfasync="false" src="js/extras.js?v=183"></script>
+  <script data-cfasync="false" src="js/hexmenu.js?v=183"></script>
+  <script data-cfasync="false" src="js/panelboxes.js?v=183"></script>
+  <script data-cfasync="false" src="js/seaticons.js?v=183"></script>
+  <script data-cfasync="false" src="js/mapoptions.js?v=183"></script>
+  <script data-cfasync="false" src="js/gameoptions.js?v=183"></script>
+  <script data-cfasync="false" src="js/turnreport.js?v=183"></script>
+  <script data-cfasync="false" src="js/sounds.js?v=183"></script>
+  <script data-cfasync="false" src="js/music.js?v=183"></script>
+  <script data-cfasync="false" src="js/game.js?v=183"></script>
+  <script data-cfasync="false" src="js/setuplayout.js?v=183"></script>
+  <script data-cfasync="false" src="js/endchart.js?v=183"></script>
+  <script data-cfasync="false" src="js/dock.js?v=183"></script>
 </body>
 </html>

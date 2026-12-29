@@ -246,12 +246,12 @@ DEPENDENCIES: animations.js (window.Anim.delay, optional: cloud drift timing), h
     if (v.state === "hidden" && simple) return;   // simple graphics: unexplored is just a grey hex
     if (v.state === "hidden") {             // unexplored: big soft puffs that run into the neighbours' to make one rolling cloud bank
       const k = (t.q * 13 + t.r * 7) % 5, j = (t.q * 5 + t.r * 11) % 3;
-      const delay = window.Anim ? window.Anim.delay(k * 2.3 + j * 1.7 + t.q * 0.9, 22) : "";   // animations.js: each puff drifts out of step, carrying on across redraws
+      const delay = window.Anim ? window.Anim.delay(k * 2.3 + j * 1.7 + t.q * 0.9, 14.6) : "";   // animations.js: each puff drifts out of step, carrying on across redraws
       // One puff per hex (lighter to draw); every other hex's puff is the brighter kind, so the bank still looks layered.
       el("ellipse", { class: "cloudpuff" + ((t.q + t.r) % 2 ? " hi" : ""), style: delay, cx: (x + (k - 2) * s * 0.12).toFixed(1), cy: (cy - s * 0.12).toFixed(1), rx: (s * (0.8 + j * 0.08)).toFixed(1), ry: (s * 0.44).toFixed(1) }, grp);
       return;
     }
-    if (v.state !== "hidden" && !v.land && !simple && (t.q * 7 + t.r * 3) % 4 === 0) Icons.draw("waves", grp, x, cy);
+    if (v.state !== "hidden" && !v.land && !simple && (((t.q * 7 + t.r * 3) % 4) + 4) % 4 < 2) Icons.draw("waves", grp, x, cy);
     if (v.state !== "hidden" && v.land && !v.city) {
       if (v.terrain !== "plain") Icons.draw(v.terrain, grp, x + shift - (v.building ? 5 : 0), cy);
       if (v.building) Icons.draw(v.building, grp, x + (v.terrain === "plain" ? shift : 8), cy + (v.terrain === "plain" ? 0 : 3), { faded: !v.ready });

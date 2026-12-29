@@ -96,7 +96,7 @@ DEPENDENCIES: animations.js (window.Anim.delay, optional: clock-based timing for
       const m = o.home ? "gold" : "stone";                  // starting cities (capitals) are gold
       box(g, x, y - 1, 8, 13, 5, m);                        // keep
       el("path", { d: `M${x + 1.5},${y - 15} V${y - 22}`, class: "mast" }, g);                        // flagpole
-      el("polygon", { points: P([[x + 1.5, y - 22], [x + 8, y - 20.2], [x + 1.5, y - 18.4]]), class: "flag flag-wave flag-" + (o.side || "p0"), style: anim(x * 0.13 + y * 0.29, 2.4) }, g);   // waves on the pole (animations.js)
+      el("polygon", { points: P([[x + 1.5, y - 22], [x + 14.5, y - 19.3], [x + 1.5, y - 16.6]]), class: "flag flag-wave flag-" + (o.side || "p0"), style: anim(x * 0.13 + y * 0.29, 2.4) }, g);   // waves on the pole (animations.js)
       box(g, x, y + 5, 20, 5, 4, m);                        // curtain wall
       el("path", { d: `M${x - 2.2},${y + 5} v-2.6 a2.2,2.2 0 0 1 4.4,0 v2.6 Z`, class: "gate" }, g);  // gate
       for (const tx of [x - 10, x + 10]) {                  // corner towers, taller than the wall
@@ -135,10 +135,10 @@ DEPENDENCIES: animations.js (window.Anim.delay, optional: clock-based timing for
     },
     forest(g, x, y) {                                      // two pine trees: a trunk and three stacked, narrowing tiers
       if (window.SIMPLE_GFX) { peak(g, x, y + 4, 12, 13, "tree"); return; }   // simple graphics: one plain tree
-      for (const [dx, dy, k] of [[-5, 0, 0.85], [5, 4, 1.1]]) {          // two trees, the front one a little bigger
+      for (const [dx, dy, k] of [[-6, 0, 1.1], [6, 4, 1.43]]) {          // two trees, the front one a little bigger (30% bigger since 2026-12-29)
         const bx = x + dx, by = y + dy;
         const t = el("g", { class: "sway", style: anim(bx * 0.37 + by * 0.21, 5) }, g);   // each tree sways from its foot (animations.js)
-        el("path", { d: `M${bx},${by - 1} v4`, class: "trunk" }, t);
+        el("path", { d: `M${bx},${by - 1} v${(4 * k / 1.1).toFixed(1)}`, class: "trunk" }, t);
         for (const [up, w, h] of [[0, 10, 7], [4.5, 7.6, 6.5], [8.5, 5, 6]]) peak(t, bx, by - up * k, w * k, h * k, "tree");
       }
     },
@@ -165,7 +165,7 @@ DEPENDENCIES: animations.js (window.Anim.delay, optional: clock-based timing for
       col(x + 3.5, 5.5, true); col(x + 7.5, 2.5, true);
     },
     waves(g, x, y) {
-      el("path", { d: `M${x - 10},${y - 2} q3,-3 6,0 t6,0 M${x - 2},${y + 4} q3,-3 6,0 t6,0`, class: "wave", style: anim(x * 0.71 + y * 0.43, 9) }, g);   // now and then rolls and fades (animations.js)
+      el("path", { d: `M${x - 10},${y - 2} q3,-3 6,0 t6,0 M${x - 2},${y + 4} q3,-3 6,0 t6,0`, class: "wave", style: anim(x * 0.71 + y * 0.43, 6) }, g);   // now and then rolls and fades (animations.js)
     },
     farm(g, x, y) {
       if (window.SIMPLE_GFX) {                             // simple graphics: just three yellow furrows

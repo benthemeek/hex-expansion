@@ -586,8 +586,8 @@ body.online #newgame, body.online #replay, body.online #watch { display: none; }
 /* Globe: the cloud fog drifts slowly back and forth (each puff out of step; off for people who ask for less motion) */
 @keyframes cloud-drift { from { transform: translate(-3px, 0); } to { transform: translate(3px, -1px); } }
 @keyframes cloud-drift-hi { from { transform: translate(2.5px, 0.5px); } to { transform: translate(-2.5px, -0.5px); } }
-body.anim #board.on-globe .cloudpuff { animation: cloud-drift 11s ease-in-out infinite alternate; }
-body.anim #board.on-globe .cloudpuff.hi { animation-name: cloud-drift-hi; animation-duration: 8s; }
+body.anim #board.on-globe .cloudpuff { animation: cloud-drift 7.3s ease-in-out infinite alternate; }
+body.anim #board.on-globe .cloudpuff.hi { animation-name: cloud-drift-hi; animation-duration: 5.3s; }
 
 /* Lighter decoration: one cloud puff per hex; on the globe only every other puff drifts */
 body.anim #board.on-globe .cloudpuff.hi { animation: none; }
@@ -752,6 +752,33 @@ dialog#credits { max-width: 620px; max-height: 92vh; overflow-y: auto; }
 @keyframes wave-roll { 0%, 55%, 100% { transform: translateX(0); opacity: 1; } 70% { transform: translateX(3px); opacity: .25; } 85% { transform: translateX(-1.5px); opacity: .8; } }
 body.anim #board:not(.simple) .flag-wave { transform-box: fill-box; transform-origin: 0% 50%; animation: flag-wave 2.4s ease-in-out infinite; }
 body.anim #board:not(.simple) .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: tree-sway 5s ease-in-out infinite; }
-body.anim #board:not(.simple) .wave { animation: wave-roll 9s ease-in-out infinite; }
-body.anim #board:not(.on-globe):not(.simple) .cloudpuff:not(.hi) { animation: cloud-drift 11s ease-in-out infinite alternate; }
+body.anim #board:not(.simple) .wave { animation: wave-roll 6s ease-in-out infinite; }
+body.anim #board:not(.on-globe):not(.simple) .cloudpuff:not(.hi) { animation: cloud-drift 7.3s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { body.anim #board .flag-wave, body.anim #board .sway, body.anim #board .wave, body.anim #board .cloudpuff { animation: none; } }
+
+/* Big screens: the side panel keeps one width all game (wide enough for 3-digit resources and armies and the longest
+   computer label, "Aggressive (Medium)"), so it no longer jumps as the numbers grow. Numbers use equal-width digits;
+   a player label that still doesn't fit (a long online name, a wider font) is cut short with "…" instead of widening it. */
+@media (min-width: 901px) {
+  #panel { flex: 0 0 470px; width: 470px; min-width: 470px; max-width: 470px; }
+  table.sides td:nth-child(2) { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; }
+}
+#panel .stat b, table.sides td { font-variant-numeric: tabular-nums; }
+
+/* New game screen layout (setuplayout.js): Simple / Advanced beside each section's name, Size and Type on one row,
+   the scenario list as buttons with the chosen one in gold. */
+.modepick { display: inline-flex; gap: 14px; margin-left: 14px; font-weight: 400; vertical-align: middle; }
+.modepick label.check { display: inline-flex; }
+.setrow { display: flex; gap: 10px; flex-wrap: wrap; }
+.setrow > label { flex: 1 1 140px; }
+.setrow select { width: 100%; }
+fieldset.setinner { border: none; padding: 0; margin: 8px 0 0; }
+fieldset.setinner.off { display: none; }
+.scenchosen { margin: 6px 0; }
+.scenchosen b { color: var(--gold); }
+.scenlist { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.scenbtn.on { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+#gameadvopts { margin-top: 6px; }
+@media (max-width: 480px) { .modepick { gap: 10px; margin-left: 8px; } .setextra { flex-wrap: wrap; } }
+#setup [hidden] { display: none !important; }   /* hidden parts of the New game screen stay hidden (labels are display: block) */
+fieldset.setrules { margin: 10px 0 2px; }   /* Game rules, inside Game options > Advanced */
