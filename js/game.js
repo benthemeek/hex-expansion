@@ -443,7 +443,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   pinchLabel();
   const soundLabel = () => {                         // the Menu's Sound button and the speaker in the turn bar stay in step
     const on = window.Sounds && !window.Sounds.muted();
-    $("soundbtn").textContent = `Sound: ${on ? "on" : "off"}`;
+    $("soundbtn").querySelector(".lbl").textContent = `Sound: ${on ? "on" : "off"}`; $("soundbtn").classList.toggle("off", !on);   // gold speaker; off adds the red no-sign
     $("tcsound").classList.toggle("off", !on); $("tcsound").title = on ? "Sound effects: on (click to mute)" : "Sound effects: off (click to turn on)";   // drawn speaker; off adds the red no-sign (style.css)
   };
   soundLabel();
@@ -453,8 +453,8 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   // Music (music.js): on by default; the Menu button, the turn bar's 🎵 and the New game screen's 🎵 button stay in step.
   const musicLabel = () => {
     const on = !window.Music || window.Music.on();
-    $("musicbtn").textContent = `Music: ${on ? "on" : "off"}`;
-    $("setmusic").textContent = `🎵 Music: ${on ? "on" : "off"}`; $("setmusic").classList.toggle("off", !on);
+    $("musicbtn").querySelector(".lbl").textContent = `Music: ${on ? "on" : "off"}`; $("musicbtn").classList.toggle("off", !on);
+    $("setmusic").querySelector(".lbl").textContent = `Music: ${on ? "on" : "off"}`; $("setmusic").classList.toggle("off", !on);
     $("tcmusic").classList.toggle("off", !on); $("tcmusic").title = on ? "Music: on (click to stop)" : "Music: off (click to play)";   // the note in the turn bar
   };
   if (window.Music) window.Music.onChange(musicLabel);
