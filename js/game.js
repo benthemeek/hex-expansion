@@ -437,9 +437,13 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   const scenarioAbout = () => { if (window.ScenarioInfo) window.ScenarioInfo.setup($("setscenario").value); };
   $("setscenario").addEventListener("change", scenarioAbout);
   // Menu: switch simple graphics on or off for this device, and redraw.
-  const simpleLabel = () => { $("simplegfx").textContent = `Simple graphics: ${Board.isSimple() ? "on" : "off"}`; };
+  const simpleLabel = () => {                        // the Menu button and the gold hex in the turn bar stay in step; off adds the red no-sign
+    const on = Board.isSimple();
+    $("simplegfx").querySelector(".lbl").textContent = `Simple graphics: ${on ? "on" : "off"}`; $("simplegfx").classList.toggle("off", !on);
+    $("tcsimple").classList.toggle("off", !on); $("tcsimple").title = on ? "Simple graphics: on (click for full graphics)" : "Simple graphics: off (click for simple, faster graphics)";
+  };
   simpleLabel();
-  const pinchLabel = () => { $("pinchzoom").textContent = `Pinch zoom: ${Camera.pinchOn() ? "on" : "off"}`; };
+  const pinchLabel = () => { $("pinchzoom").querySelector(".lbl").textContent = `Pinch zoom: ${Camera.pinchOn() ? "on" : "off"}`; $("pinchzoom").classList.toggle("off", !Camera.pinchOn()); };
   pinchLabel();
   const soundLabel = () => {                         // the Menu's Sound button and the speaker in the turn bar stay in step
     const on = window.Sounds && !window.Sounds.muted();
@@ -469,7 +473,9 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   $("creditsbtn").addEventListener("click", openCredits);
   $("setcredits").addEventListener("click", openCredits);
   $("creditsclose").addEventListener("click", () => $("credits").close());
-  $("simplegfx").addEventListener("click", () => { Board.setSimple(!Board.isSimple()); simpleLabel(); $("menu").open = false; if (g) draw(); });
+  const flipSimple = () => { Board.setSimple(!Board.isSimple()); simpleLabel(); if (g) draw(); };
+  $("simplegfx").addEventListener("click", () => { flipSimple(); $("menu").open = false; });
+  $("tcsimple").addEventListener("click", (e) => { e.stopPropagation(); flipSimple(); });
   $("setupform").addEventListener("submit", (e) => {
     e.preventDefault();
     const seats = {};

@@ -586,12 +586,11 @@ body.online #newgame, body.online #replay, body.online #watch { display: none; }
 /* Globe: the cloud fog drifts slowly back and forth (each puff out of step; off for people who ask for less motion) */
 @keyframes cloud-drift { from { transform: translate(-3px, 0); } to { transform: translate(3px, -1px); } }
 @keyframes cloud-drift-hi { from { transform: translate(2.5px, 0.5px); } to { transform: translate(-2.5px, -0.5px); } }
-#board.on-globe .cloudpuff { animation: cloud-drift 11s ease-in-out infinite alternate; }
-#board.on-globe .cloudpuff.hi { animation-name: cloud-drift-hi; animation-duration: 8s; }
-@media (prefers-reduced-motion: reduce) { #board.on-globe .cloudpuff { animation: none; } }
+body.anim #board.on-globe .cloudpuff { animation: cloud-drift 11s ease-in-out infinite alternate; }
+body.anim #board.on-globe .cloudpuff.hi { animation-name: cloud-drift-hi; animation-duration: 8s; }
 
 /* Lighter decoration: one cloud puff per hex; on the globe only every other puff drifts */
-#board.on-globe .cloudpuff.hi { animation: none; }
+body.anim #board.on-globe .cloudpuff.hi { animation: none; }
 
 /* Simple graphics (board.js): explored hexes out of view are dimmed instead of misted; a little gap between flat hexes */
 #board.simple .hex.memory > * { opacity: .55; }
@@ -744,3 +743,15 @@ dialog#credits { max-width: 620px; max-height: 92vh; overflow-y: auto; }
 .logo-big { width: 104px; height: 104px; flex: none; }
 .welcome-name { font-size: 2em; font-weight: 700; letter-spacing: .5px; }
 @media (max-width: 480px) { .logo-big { width: 76px; height: 76px; } .welcome-name { font-size: 1.5em; } }
+
+/* Animations (animations.js; Menu > Animations, on by default): only with full graphics, never for people who ask for
+   less motion. Flags wave on their pole, trees sway from the foot, waves now and then roll and fade, the cloud over
+   unexplored land drifts (every other puff, to keep big maps light). Timing comes from animations.js (Anim.delay). */
+@keyframes flag-wave { 0%, 100% { transform: skewY(0deg) scaleX(1); } 25% { transform: skewY(-7deg) scaleX(.88); } 50% { transform: skewY(3deg) scaleX(1.04); } 75% { transform: skewY(-3deg) scaleX(.93); } }
+@keyframes tree-sway { 0%, 100% { transform: rotate(-1.8deg); } 50% { transform: rotate(1.8deg); } }
+@keyframes wave-roll { 0%, 55%, 100% { transform: translateX(0); opacity: 1; } 70% { transform: translateX(3px); opacity: .25; } 85% { transform: translateX(-1.5px); opacity: .8; } }
+body.anim #board:not(.simple) .flag-wave { transform-box: fill-box; transform-origin: 0% 50%; animation: flag-wave 2.4s ease-in-out infinite; }
+body.anim #board:not(.simple) .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: tree-sway 5s ease-in-out infinite; }
+body.anim #board:not(.simple) .wave { animation: wave-roll 9s ease-in-out infinite; }
+body.anim #board:not(.on-globe):not(.simple) .cloudpuff:not(.hi) { animation: cloud-drift 11s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { body.anim #board .flag-wave, body.anim #board .sway, body.anim #board .wave, body.anim #board .cloudpuff { animation: none; } }

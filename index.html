@@ -5,7 +5,7 @@ ROLE: App (Hex Expansion)
 PURPOSE: The Hex Expansion game page: a big turn counter at the top, a big game-over banner, the setup screen (map size, seats, turn limit, turn timer), the zoomable hex map, a small whole-map key at the top of the panel, your resources, every side's numbers, the land bar, buttons and a short how-to-play.
 INPUT: Opened in a browser from server.js; optional ?seed=N&size=small|medium|large&seats=hc-- to replay a map, or ?online=<game id> for an online game (from lobby.html), or ?setup=1 to open the setup screen first (the lobby's Single player button).
 OUTPUT: The playable game (local games are not saved; online games are kept by the server).
-DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js, js/ai-styles.js, js/ai.js, js/icons.js, js/board.js, js/camera.js, js/extras.js, js/music.js, js/game.js (loaded in that order); music/*.mp3 (CC0 tracks, see the Credits dialog).
+DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js, js/ai-styles.js, js/ai.js, js/icons.js, js/animations.js, js/board.js, js/camera.js, js/extras.js, js/music.js, js/game.js (loaded in that order); music/*.mp3 (CC0 tracks, see the Credits dialog).
 
 -->
 <html lang="en">
@@ -13,18 +13,18 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Hex Expansion</title>
-  <link rel="icon" type="image/svg+xml" href="logo.svg?v=177">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=177">
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=179">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=179">
   <meta name="apple-mobile-web-app-title" content="Hex Expansion">
-  <link rel="manifest" href="manifest.webmanifest?v=177">
+  <link rel="manifest" href="manifest.webmanifest?v=179">
   <meta name="theme-color" content="#1e2130">
-  <link rel="stylesheet" href="style.css?v=177">
+  <link rel="stylesheet" href="style.css?v=179">
 </head>
 <body>
   <header>
-    <h1><img src="logo.svg?v=177" class="logo-sm" alt=""> Hex Expansion</h1>
+    <h1><img src="logo.svg?v=179" class="logo-sm" alt=""> Hex Expansion</h1>
     <span id="turn">Loading…</span>
-    <div id="turncount" class="turncount" title="Turn counter"><span class="tc-label">TURN</span> <b id="tcnum">1</b><span id="tcof"></span><span id="gameclock" class="gameclock" title="Game time: hours and minutes since this game began">0h 00m</span><span id="seaticons" class="seaticons"></span><span class="tcaudio"><button id="tcsound" class="tcbtn tcnote" type="button" title="Sound effects on/off" aria-label="Sound effects on/off"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4.5v15L7 15H3z"/><path class="tc-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.3 5.7a9 9 0 0 1 0 12.6"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></button><button id="tcmusic" class="tcbtn tcnote" type="button" title="Music on/off" aria-label="Music on/off"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 20 2v13.2a3.2 2.6 -20 1 1-2-2.3V6.3L11 7.9v9.3a3.2 2.6 -20 1 1-2-2.3z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></button></span></div>
+    <div id="turncount" class="turncount" title="Turn counter"><span class="tc-label">TURN</span> <b id="tcnum">1</b><span id="tcof"></span><span id="gameclock" class="gameclock" title="Game time: hours and minutes since this game began">0h 00m</span><span id="seaticons" class="seaticons"></span><span class="tcaudio"><button id="tcsound" class="tcbtn tcnote" type="button" title="Sound effects on/off" aria-label="Sound effects on/off"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4.5v15L7 15H3z"/><path class="tc-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.3 5.7a9 9 0 0 1 0 12.6"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></button><button id="tcmusic" class="tcbtn tcnote" type="button" title="Music on/off" aria-label="Music on/off"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 20 2v13.2a3.2 2.6 -20 1 1-2-2.3V6.3L11 7.9v9.3a3.2 2.6 -20 1 1-2-2.3z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></button><button id="tcsimple" class="tcbtn tcnote" type="button" title="Simple graphics on/off" aria-label="Simple graphics on/off"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 19.6 7.6v8.8L12 20.8 4.4 16.4V7.6z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></button></span></div>
   </header>
   <main>
     <div id="boardwrap">
@@ -56,11 +56,12 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
             <button id="newgame">New game (N)</button>
             <button id="replay">Restart this map</button>
             <button id="watch">Watch computers</button>
-            <button id="simplegfx">Simple graphics: off</button>
+            <button id="simplegfx" class="audbtn"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 19.6 7.6v8.8L12 20.8 4.4 16.4V7.6z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Simple graphics: off</span></button>
+            <button id="animbtn" class="audbtn"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path class="tc-wave" d="M6 3v18"/><path d="M7 4.5c3-1.6 5.2 1.6 8 0s4-1.2 5.5-.4v8.2c-1.5-.8-2.7-1.2-5.5.4s-5-1.6-8 0z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Animations: on</span></button>
             <button id="soundbtn" class="audbtn"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4.5v15L7 15H3z"/><path class="tc-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.3 5.7a9 9 0 0 1 0 12.6"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Sound: on</span></button>
             <button id="musicbtn" class="audbtn"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 20 2v13.2a3.2 2.6 -20 1 1-2-2.3V6.3L11 7.9v9.3a3.2 2.6 -20 1 1-2-2.3z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Music: on</span></button>
             <button id="creditsbtn">Credits</button>
-            <button id="pinchzoom">Pinch zoom: on</button>
+            <button id="pinchzoom" class="audbtn"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><circle class="tc-wave" cx="10" cy="10" r="6.2"/><path class="tc-wave" d="M14.6 14.6 20.5 20.5M10 7.3v5.4M7.3 10h5.4"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Pinch zoom: on</span></button>
             <button id="surrender" title="Give up: the game ends now. The other side wins (with several left, the one with most cities).">🏳 Surrender</button>
           </div>
         </details>
@@ -148,7 +149,7 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   </div>
   <dialog id="setup">
     <form id="setupform">
-      <div class="welcome"><img src="logo.svg?v=177" class="logo-big" alt="Hex Expansion logo: a castle on a hex with dice in the four colours"><div class="welcome-name">Hex Expansion</div></div>
+      <div class="welcome"><img src="logo.svg?v=179" class="logo-big" alt="Hex Expansion logo: a castle on a hex with dice in the four colours"><div class="welcome-name">Hex Expansion</div></div>
       <h2>New game</h2>
       <fieldset id="mapsec" class="setsec">
         <legend><label class="check"><input type="checkbox" id="setcustom"> Map options: custom map</label></legend>
@@ -264,45 +265,46 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
     </div>
     <div class="buttons"><button type="button" id="creditsclose" class="primary">Close</button></div>
   </dialog>
-  <script data-cfasync="false" src="js/globe-geo.js?v=177"></script>
-  <script data-cfasync="false" src="js/hexgrid.js?v=177"></script>
-  <script data-cfasync="false" src="js/waterstyles.js?v=177"></script>
-  <script data-cfasync="false" src="js/randommap.js?v=177"></script>
-  <script data-cfasync="false" src="js/geo-europe.js?v=177"></script>
-  <script data-cfasync="false" src="js/scenario-europe1805.js?v=177"></script>
-  <script data-cfasync="false" src="js/scenario-sevenyears1756.js?v=177"></script>
-  <script data-cfasync="false" src="js/scenario-civilwar1861.js?v=177"></script>
-  <script data-cfasync="false" src="js/scenario-ww1914.js?v=177"></script>
-  <script data-cfasync="false" src="js/scenario-thirtyyears1618.js?v=177"></script>
-  <script data-cfasync="false" src="js/scenario-hundredyears1415.js?v=177"></script>
-  <script data-cfasync="false" src="js/scenarios.js?v=177"></script>
-  <script data-cfasync="false" src="js/scenarioinfo.js?v=177"></script>
-  <script data-cfasync="false" src="js/globemap.js?v=177"></script>
-  <script data-cfasync="false" src="js/fog.js?v=177"></script>
-  <script data-cfasync="false" src="js/buildings.js?v=177"></script>
-  <script data-cfasync="false" src="js/ships.js?v=177"></script>
-  <script data-cfasync="false" src="js/dice.js?v=177"></script>
-  <script data-cfasync="false" src="js/turns.js?v=177"></script>
-  <script data-cfasync="false" src="js/rules.js?v=177"></script>
-  <script data-cfasync="false" src="js/ai-styles.js?v=177"></script>
-  <script data-cfasync="false" src="js/ai.js?v=177"></script>
-  <script data-cfasync="false" src="js/icons.js?v=177"></script>
-  <script data-cfasync="false" src="js/board.js?v=177"></script>
-  <script data-cfasync="false" src="js/globeboard.js?v=177"></script>
-  <script data-cfasync="false" src="js/camera.js?v=177"></script>
-  <script data-cfasync="false" src="js/minimap.js?v=177"></script>
-  <script data-cfasync="false" src="js/net.js?v=177"></script>
-  <script data-cfasync="false" src="js/extras.js?v=177"></script>
-  <script data-cfasync="false" src="js/hexmenu.js?v=177"></script>
-  <script data-cfasync="false" src="js/panelboxes.js?v=177"></script>
-  <script data-cfasync="false" src="js/seaticons.js?v=177"></script>
-  <script data-cfasync="false" src="js/mapoptions.js?v=177"></script>
-  <script data-cfasync="false" src="js/gameoptions.js?v=177"></script>
-  <script data-cfasync="false" src="js/turnreport.js?v=177"></script>
-  <script data-cfasync="false" src="js/sounds.js?v=177"></script>
-  <script data-cfasync="false" src="js/music.js?v=177"></script>
-  <script data-cfasync="false" src="js/game.js?v=177"></script>
-  <script data-cfasync="false" src="js/endchart.js?v=177"></script>
-  <script data-cfasync="false" src="js/dock.js?v=177"></script>
+  <script data-cfasync="false" src="js/globe-geo.js?v=179"></script>
+  <script data-cfasync="false" src="js/hexgrid.js?v=179"></script>
+  <script data-cfasync="false" src="js/waterstyles.js?v=179"></script>
+  <script data-cfasync="false" src="js/randommap.js?v=179"></script>
+  <script data-cfasync="false" src="js/geo-europe.js?v=179"></script>
+  <script data-cfasync="false" src="js/scenario-europe1805.js?v=179"></script>
+  <script data-cfasync="false" src="js/scenario-sevenyears1756.js?v=179"></script>
+  <script data-cfasync="false" src="js/scenario-civilwar1861.js?v=179"></script>
+  <script data-cfasync="false" src="js/scenario-ww1914.js?v=179"></script>
+  <script data-cfasync="false" src="js/scenario-thirtyyears1618.js?v=179"></script>
+  <script data-cfasync="false" src="js/scenario-hundredyears1415.js?v=179"></script>
+  <script data-cfasync="false" src="js/scenarios.js?v=179"></script>
+  <script data-cfasync="false" src="js/scenarioinfo.js?v=179"></script>
+  <script data-cfasync="false" src="js/globemap.js?v=179"></script>
+  <script data-cfasync="false" src="js/fog.js?v=179"></script>
+  <script data-cfasync="false" src="js/buildings.js?v=179"></script>
+  <script data-cfasync="false" src="js/ships.js?v=179"></script>
+  <script data-cfasync="false" src="js/dice.js?v=179"></script>
+  <script data-cfasync="false" src="js/turns.js?v=179"></script>
+  <script data-cfasync="false" src="js/rules.js?v=179"></script>
+  <script data-cfasync="false" src="js/ai-styles.js?v=179"></script>
+  <script data-cfasync="false" src="js/ai.js?v=179"></script>
+  <script data-cfasync="false" src="js/icons.js?v=179"></script>
+  <script data-cfasync="false" src="js/animations.js?v=179"></script>
+  <script data-cfasync="false" src="js/board.js?v=179"></script>
+  <script data-cfasync="false" src="js/globeboard.js?v=179"></script>
+  <script data-cfasync="false" src="js/camera.js?v=179"></script>
+  <script data-cfasync="false" src="js/minimap.js?v=179"></script>
+  <script data-cfasync="false" src="js/net.js?v=179"></script>
+  <script data-cfasync="false" src="js/extras.js?v=179"></script>
+  <script data-cfasync="false" src="js/hexmenu.js?v=179"></script>
+  <script data-cfasync="false" src="js/panelboxes.js?v=179"></script>
+  <script data-cfasync="false" src="js/seaticons.js?v=179"></script>
+  <script data-cfasync="false" src="js/mapoptions.js?v=179"></script>
+  <script data-cfasync="false" src="js/gameoptions.js?v=179"></script>
+  <script data-cfasync="false" src="js/turnreport.js?v=179"></script>
+  <script data-cfasync="false" src="js/sounds.js?v=179"></script>
+  <script data-cfasync="false" src="js/music.js?v=179"></script>
+  <script data-cfasync="false" src="js/game.js?v=179"></script>
+  <script data-cfasync="false" src="js/endchart.js?v=179"></script>
+  <script data-cfasync="false" src="js/dock.js?v=179"></script>
 </body>
 </html>

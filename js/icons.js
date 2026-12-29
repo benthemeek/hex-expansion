@@ -4,7 +4,7 @@ ROLE: Library (used by board.js on index.html)
 PURPOSE: Draws the little 3D-looking pictures that stand on the hexes: castles for cities (flag in the owner's colour), grey snow-capped mountains on hills, ships (a boat with a sail in its side's colour), cities (walled blocks, gold for starting cities, with a wooden dock when they touch water), armies (tokens), hills (pyramids), forests (cones), fort ruins, water waves, and the four buildings (farm, barracks, harbour, tower). Every picture stays within about 17 px of its hex centre and 20 px above it (hexes are 52 px wide), so nothing spills into the next hex.
 INPUT: Icons.draw(kind, parent <g>, x, y, opts) with kind one of city, army, ship, hill, forest, ruins, waves, farm, barracks, harbour, tower; opts {side: "p1"-"p4" (seat colour), faded: bool, dock: bool (city touching water), home: bool (starting city, drawn gold)}.
 OUTPUT: window.Icons = {draw, TILT_UP}: SVG shapes added to parent.
-DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
+DEPENDENCIES: animations.js (window.Anim.delay, optional: clock-based timing for flags, trees and waves); colours and shading classes in style.css (.lit, .shade, .dark).
 
 */
 (function () {
@@ -19,6 +19,7 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
     parent.appendChild(e);
     return e;
   }
+  const anim = (seed, period) => (window.Anim ? window.Anim.delay(seed, period) : "");   // animations.js: clock-based timing
   const P = (pts) => pts.map(([x, y]) => x.toFixed(1) + "," + y.toFixed(1)).join(" ");
 
   // A box standing on the ground at (x, y): width w, depth d (drawn up and right), height h.
@@ -95,7 +96,7 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
       const m = o.home ? "gold" : "stone";                  // starting cities (capitals) are gold
       box(g, x, y - 1, 8, 13, 5, m);                        // keep
       el("path", { d: `M${x + 1.5},${y - 15} V${y - 22}`, class: "mast" }, g);                        // flagpole
-      el("polygon", { points: P([[x + 1.5, y - 22], [x + 8, y - 20.2], [x + 1.5, y - 18.4]]), class: "flag flag-" + (o.side || "p0") }, g);
+      el("polygon", { points: P([[x + 1.5, y - 22], [x + 8, y - 20.2], [x + 1.5, y - 18.4]]), class: "flag flag-wave flag-" + (o.side || "p0"), style: anim(x * 0.13 + y * 0.29, 2.4) }, g);   // waves on the pole (animations.js)
       box(g, x, y + 5, 20, 5, 4, m);                        // curtain wall
       el("path", { d: `M${x - 2.2},${y + 5} v-2.6 a2.2,2.2 0 0 1 4.4,0 v2.6 Z`, class: "gate" }, g);  // gate
       for (const tx of [x - 10, x + 10]) {                  // corner towers, taller than the wall
@@ -136,8 +137,9 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
       if (window.SIMPLE_GFX) { peak(g, x, y + 4, 12, 13, "tree"); return; }   // simple graphics: one plain tree
       for (const [dx, dy, k] of [[-5, 0, 0.85], [5, 4, 1.1]]) {          // two trees, the front one a little bigger
         const bx = x + dx, by = y + dy;
-        el("path", { d: `M${bx},${by - 1} v4`, class: "trunk" }, g);
-        for (const [up, w, h] of [[0, 10, 7], [4.5, 7.6, 6.5], [8.5, 5, 6]]) peak(g, bx, by - up * k, w * k, h * k, "tree");
+        const t = el("g", { class: "sway", style: anim(bx * 0.37 + by * 0.21, 5) }, g);   // each tree sways from its foot (animations.js)
+        el("path", { d: `M${bx},${by - 1} v4`, class: "trunk" }, t);
+        for (const [up, w, h] of [[0, 10, 7], [4.5, 7.6, 6.5], [8.5, 5, 6]]) peak(t, bx, by - up * k, w * k, h * k, "tree");
       }
     },
     ruins(g, x, y) {
@@ -163,7 +165,7 @@ DEPENDENCIES: colours and shading classes in style.css (.lit, .shade, .dark).
       col(x + 3.5, 5.5, true); col(x + 7.5, 2.5, true);
     },
     waves(g, x, y) {
-      el("path", { d: `M${x - 10},${y - 2} q3,-3 6,0 t6,0 M${x - 2},${y + 4} q3,-3 6,0 t6,0`, class: "wave" }, g);
+      el("path", { d: `M${x - 10},${y - 2} q3,-3 6,0 t6,0 M${x - 2},${y + 4} q3,-3 6,0 t6,0`, class: "wave", style: anim(x * 0.71 + y * 0.43, 9) }, g);   // now and then rolls and fades (animations.js)
     },
     farm(g, x, y) {
       if (window.SIMPLE_GFX) {                             // simple graphics: just three yellow furrows
