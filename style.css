@@ -774,11 +774,10 @@ body.anim #board:not(.on-globe):not(.simple) .cloudpuff:not(.hi) { animation: cl
 .setrow select { width: 100%; }
 fieldset.setinner { border: none; padding: 0; margin: 8px 0 0; }
 fieldset.setinner.off { display: none; }
-.scenchosen { margin: 6px 0; }
-.scenchosen b { color: var(--gold); }
-.scenlist { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
-.scenbtn.on { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
 #gameadvopts { margin-top: 6px; }
 @media (max-width: 480px) { .modepick { gap: 10px; margin-left: 8px; } .setextra { flex-wrap: wrap; } }
 #setup [hidden] { display: none !important; }   /* hidden parts of the New game screen stay hidden (labels are display: block) */
 fieldset.setrules { margin: 10px 0 2px; }   /* Game rules, inside Game options > Advanced */
+
+/* World Conquest: country borders on the globe (globeboard.js), thin white lines on the hex edges where two countries meet */
+.border { stroke: #fff; stroke-width: 2.6; stroke-opacity: .95; stroke-linecap: round; pointer-events: none; filter: drop-shadow(0 0 1.2px #000); }

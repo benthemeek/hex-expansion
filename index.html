@@ -13,16 +13,16 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Hex Expansion</title>
-  <link rel="icon" type="image/svg+xml" href="logo.svg?v=183">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=183">
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=187">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=187">
   <meta name="apple-mobile-web-app-title" content="Hex Expansion">
-  <link rel="manifest" href="manifest.webmanifest?v=183">
+  <link rel="manifest" href="manifest.webmanifest?v=187">
   <meta name="theme-color" content="#1e2130">
-  <link rel="stylesheet" href="style.css?v=183">
+  <link rel="stylesheet" href="style.css?v=187">
 </head>
 <body>
   <header>
-    <h1><img src="logo.svg?v=183" class="logo-sm" alt=""> Hex Expansion</h1>
+    <h1><img src="logo.svg?v=187" class="logo-sm" alt=""> Hex Expansion</h1>
     <span id="turn">Loading…</span>
     <div id="turncount" class="turncount" title="Turn counter"><span class="tc-label">TURN</span> <b id="tcnum">1</b><span id="tcof"></span><span id="gameclock" class="gameclock" title="Game time: hours and minutes since this game began">0h 00m</span><span id="seaticons" class="seaticons"></span><span class="tcaudio"><button id="tcsound" class="tcbtn tcnote" type="button" title="Sound effects on/off" aria-label="Sound effects on/off"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4.5v15L7 15H3z"/><path class="tc-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.3 5.7a9 9 0 0 1 0 12.6"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></button><button id="tcmusic" class="tcbtn tcnote" type="button" title="Music on/off" aria-label="Music on/off"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 20 2v13.2a3.2 2.6 -20 1 1-2-2.3V6.3L11 7.9v9.3a3.2 2.6 -20 1 1-2-2.3z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></button><button id="tcsimple" class="tcbtn tcnote" type="button" title="Simple graphics on/off" aria-label="Simple graphics on/off"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 19.6 7.6v8.8L12 20.8 4.4 16.4V7.6z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></button></span></div>
   </header>
@@ -149,19 +149,17 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   </div>
   <dialog id="setup">
     <form id="setupform">
-      <div class="welcome"><img src="logo.svg?v=183" class="logo-big" alt="Hex Expansion logo: a castle on a hex with dice in the four colours"><div class="welcome-name">Hex Expansion</div></div>
+      <div class="welcome"><img src="logo.svg?v=187" class="logo-big" alt="Hex Expansion logo: a castle on a hex with dice in the four colours"><div class="welcome-name">Hex Expansion</div></div>
       <h2>New game</h2>
       <fieldset class="setsec" id="gamebox">
         <legend>Game options <span class="modepick"><label class="check"><input type="checkbox" id="gamesimple" checked> Simple</label><label class="check"><input type="checkbox" id="gameadv"> Advanced</label></span></legend>
         <label class="check"><input type="checkbox" id="setscen-on"> Scenario: play a historical war on its real map</label>
         <div id="scenpick" hidden>
-          <div class="scenchosen">Chosen: <b id="scenchosen">none yet: pick one below</b></div>
-          <div id="scenlist" class="scenlist"></div>
+          <label>Scenario <select id="setscenario">
+            <option value="" selected>None: a new random map</option>
+          </select></label>
           <div id="scenarioabout" class="small scenabout"></div>
         </div>
-      <label hidden>Scenario <select id="setscenario">
-        <option value="" selected>None: a new random map</option>
-      </select></label>
               <div id="gameadvopts" hidden>
       <label>Fog of war <select id="setfog">
         <option value="on" selected>On: unexplored land is hidden</option>
@@ -272,51 +270,56 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
         <li><b>When you lose:</b> <a href="https://commons.wikimedia.org/wiki/File:Taps.mp3" target="_blank" rel="noopener">"Taps"</a>, the bugle call
           (composed 1862), played by the <b>U.S. Army</b> from its official bugle-call recordings; a U.S. government work in the public domain, via Wikimedia Commons.</li>
       </ul>
+      <p class="small">World Conquest's world map and country borders come from <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> (free, public domain).</p>
       <p class="small">Sound effects are made on the fly by the browser, with no sound files. The game itself is free and open (MIT licence).</p>
     </div>
     <div class="buttons"><button type="button" id="creditsclose" class="primary">Close</button></div>
   </dialog>
-  <script data-cfasync="false" src="js/globe-geo.js?v=183"></script>
-  <script data-cfasync="false" src="js/hexgrid.js?v=183"></script>
-  <script data-cfasync="false" src="js/waterstyles.js?v=183"></script>
-  <script data-cfasync="false" src="js/randommap.js?v=183"></script>
-  <script data-cfasync="false" src="js/geo-europe.js?v=183"></script>
-  <script data-cfasync="false" src="js/scenario-europe1805.js?v=183"></script>
-  <script data-cfasync="false" src="js/scenario-sevenyears1756.js?v=183"></script>
-  <script data-cfasync="false" src="js/scenario-civilwar1861.js?v=183"></script>
-  <script data-cfasync="false" src="js/scenario-ww1914.js?v=183"></script>
-  <script data-cfasync="false" src="js/scenario-thirtyyears1618.js?v=183"></script>
-  <script data-cfasync="false" src="js/scenario-hundredyears1415.js?v=183"></script>
-  <script data-cfasync="false" src="js/scenarios.js?v=183"></script>
-  <script data-cfasync="false" src="js/scenarioinfo.js?v=183"></script>
-  <script data-cfasync="false" src="js/globemap.js?v=183"></script>
-  <script data-cfasync="false" src="js/fog.js?v=183"></script>
-  <script data-cfasync="false" src="js/buildings.js?v=183"></script>
-  <script data-cfasync="false" src="js/ships.js?v=183"></script>
-  <script data-cfasync="false" src="js/dice.js?v=183"></script>
-  <script data-cfasync="false" src="js/turns.js?v=183"></script>
-  <script data-cfasync="false" src="js/rules.js?v=183"></script>
-  <script data-cfasync="false" src="js/ai-styles.js?v=183"></script>
-  <script data-cfasync="false" src="js/ai.js?v=183"></script>
-  <script data-cfasync="false" src="js/icons.js?v=183"></script>
-  <script data-cfasync="false" src="js/animations.js?v=183"></script>
-  <script data-cfasync="false" src="js/board.js?v=183"></script>
-  <script data-cfasync="false" src="js/globeboard.js?v=183"></script>
-  <script data-cfasync="false" src="js/camera.js?v=183"></script>
-  <script data-cfasync="false" src="js/minimap.js?v=183"></script>
-  <script data-cfasync="false" src="js/net.js?v=183"></script>
-  <script data-cfasync="false" src="js/extras.js?v=183"></script>
-  <script data-cfasync="false" src="js/hexmenu.js?v=183"></script>
-  <script data-cfasync="false" src="js/panelboxes.js?v=183"></script>
-  <script data-cfasync="false" src="js/seaticons.js?v=183"></script>
-  <script data-cfasync="false" src="js/mapoptions.js?v=183"></script>
-  <script data-cfasync="false" src="js/gameoptions.js?v=183"></script>
-  <script data-cfasync="false" src="js/turnreport.js?v=183"></script>
-  <script data-cfasync="false" src="js/sounds.js?v=183"></script>
-  <script data-cfasync="false" src="js/music.js?v=183"></script>
-  <script data-cfasync="false" src="js/game.js?v=183"></script>
-  <script data-cfasync="false" src="js/setuplayout.js?v=183"></script>
-  <script data-cfasync="false" src="js/endchart.js?v=183"></script>
-  <script data-cfasync="false" src="js/dock.js?v=183"></script>
+  <script data-cfasync="false" src="js/globe-geo.js?v=187"></script>
+  <script data-cfasync="false" src="js/hexgrid.js?v=187"></script>
+  <script data-cfasync="false" src="js/waterstyles.js?v=187"></script>
+  <script data-cfasync="false" src="js/randommap.js?v=187"></script>
+  <script data-cfasync="false" src="js/geo-europe.js?v=187"></script>
+  <script data-cfasync="false" src="js/scenario-europe1805.js?v=187"></script>
+  <script data-cfasync="false" src="js/scenario-sevenyears1756.js?v=187"></script>
+  <script data-cfasync="false" src="js/scenario-civilwar1861.js?v=187"></script>
+  <script data-cfasync="false" src="js/scenario-ww1914.js?v=187"></script>
+  <script data-cfasync="false" src="js/scenario-thirtyyears1618.js?v=187"></script>
+  <script data-cfasync="false" src="js/scenario-hundredyears1415.js?v=187"></script>
+  <script data-cfasync="false" src="js/geo-world.js?v=187"></script>
+  <script data-cfasync="false" src="js/geo-countries.js?v=187"></script>
+  <script data-cfasync="false" src="js/scenario-world.js?v=187"></script>
+  <script data-cfasync="false" src="js/globescenario.js?v=187"></script>
+  <script data-cfasync="false" src="js/scenarios.js?v=187"></script>
+  <script data-cfasync="false" src="js/scenarioinfo.js?v=187"></script>
+  <script data-cfasync="false" src="js/globemap.js?v=187"></script>
+  <script data-cfasync="false" src="js/fog.js?v=187"></script>
+  <script data-cfasync="false" src="js/buildings.js?v=187"></script>
+  <script data-cfasync="false" src="js/ships.js?v=187"></script>
+  <script data-cfasync="false" src="js/dice.js?v=187"></script>
+  <script data-cfasync="false" src="js/turns.js?v=187"></script>
+  <script data-cfasync="false" src="js/rules.js?v=187"></script>
+  <script data-cfasync="false" src="js/ai-styles.js?v=187"></script>
+  <script data-cfasync="false" src="js/ai.js?v=187"></script>
+  <script data-cfasync="false" src="js/icons.js?v=187"></script>
+  <script data-cfasync="false" src="js/animations.js?v=187"></script>
+  <script data-cfasync="false" src="js/board.js?v=187"></script>
+  <script data-cfasync="false" src="js/globeboard.js?v=187"></script>
+  <script data-cfasync="false" src="js/camera.js?v=187"></script>
+  <script data-cfasync="false" src="js/minimap.js?v=187"></script>
+  <script data-cfasync="false" src="js/net.js?v=187"></script>
+  <script data-cfasync="false" src="js/extras.js?v=187"></script>
+  <script data-cfasync="false" src="js/hexmenu.js?v=187"></script>
+  <script data-cfasync="false" src="js/panelboxes.js?v=187"></script>
+  <script data-cfasync="false" src="js/seaticons.js?v=187"></script>
+  <script data-cfasync="false" src="js/mapoptions.js?v=187"></script>
+  <script data-cfasync="false" src="js/gameoptions.js?v=187"></script>
+  <script data-cfasync="false" src="js/turnreport.js?v=187"></script>
+  <script data-cfasync="false" src="js/sounds.js?v=187"></script>
+  <script data-cfasync="false" src="js/music.js?v=187"></script>
+  <script data-cfasync="false" src="js/game.js?v=187"></script>
+  <script data-cfasync="false" src="js/setuplayout.js?v=187"></script>
+  <script data-cfasync="false" src="js/endchart.js?v=187"></script>
+  <script data-cfasync="false" src="js/dock.js?v=187"></script>
 </body>
 </html>

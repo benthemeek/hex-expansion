@@ -1,7 +1,7 @@
 /*
 MODULE: globeboard.js
 ROLE: Library (used by board.js on index.html)
-PURPOSE: Draws a Globe-shaped game map as a turning 3D ball in the board's <svg>: every tile is projected from the ball (the far side hidden, nearer tiles drawn over farther ones), land and cities raised from the sea with side walls in their owner's colour, the same fills, rims, sea lanes and starving marks as the flat board, and the same pictures and markers (board.js content) on each tile: pictures stand straight out from the ball like pins (turned away from its middle, seen from above in the middle and side-on at the edge), markers stay upright. A shading circle lights the ball from the upper left; a blue glow surrounds it. Turning the ball only moves what the last full draw made, so dragging stays smooth.
+PURPOSE: Draws a Globe-shaped game map as a turning 3D ball in the board's <svg>: every tile is projected from the ball (the far side hidden, nearer tiles drawn over farther ones), land and cities raised from the sea with side walls in their owner's colour, the same fills, rims, sea lanes and starving marks as the flat board, and the same pictures and markers (board.js content) on each tile: pictures stand straight out from the ball like pins (turned away from its middle, seen from above in the middle and side-on at the edge), markers stay upright. Country borders (tiles with a country, World Conquest) as white lines along the edges where two countries meet. Map labels (globe scenarios such as World Conquest: g.map.labels) ride on the front of the ball and fade toward its edge. A shading circle lights the ball from the upper left; a blue glow surrounds it. Turning the ball only moves what the last full draw made, so dragging stays smooth.
 INPUT: GlobeBoard.draw(svg, game, drawOptions, helpers from board.js {el, content, corners, heightOf, topFill, sideFill, SIZE}) -> spots; GlobeBoard.spin(svg, dx, dy) (drag distance in map units) -> spots; GlobeBoard.box(game, SIZE) -> [x, y, w, h]; GlobeBoard.face(game, seat) (turn the ball to show that seat's capital); GlobeBoard.faceDir([x, y, z]); GlobeBoard.onTurn(f) (called after every turn of the ball); GlobeBoard.mini(game, tile) -> {x, y, w, h} on the mini map's flat world map, and GlobeBoard.miniBox; GlobeBoard.fromMini(x, y) -> direction.
 OUTPUT: window.GlobeBoard (also .active: the board shows a globe now, .spots: the latest spots). spots = Map key -> {x, y, e: 0, s (tile size on screen), poly: [[x, y]] its top corners}, used by board.js for rings, dice and animations.
 DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css (.globe-glow, .globe-shade).
@@ -14,6 +14,7 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
   let sigs = new Map(), drawnId = "", drawnWhole = null;            // partial redraws: each hex's last picture signature
   let M = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], recs = [], tilesG = null, Rp = 300, G = null, lastKey = "", SIZE = 30;
   const watchers = [];
+  let labelRecs = [];                                                // [tile index, <text>]: map labels (globe scenarios)
   const rp = (g, size) => size * Math.sqrt(3) * g.map.globe / 1.12;         // ball radius: tiles about as big as flat hexes
   const rot = (v) => [M[0][0] * v[0] + M[0][1] * v[1] + M[0][2] * v[2], M[1][0] * v[0] + M[1][1] * v[1] + M[1][2] * v[2], M[2][0] * v[0] + M[2][1] * v[1] + M[2][2] * v[2]];
   const P = (v, h) => [v[0] * h * Rp, -v[1] * h * Rp];
@@ -97,6 +98,10 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
     h.el("circle", { cx: 0, cy: 0, r: Rp * 1.16, class: "globe-glow", fill: "url(#gglow)" }, ball);
     h.el("circle", { cx: 0, cy: 0, r: Rp * 0.995, class: "globe-sea" }, ball);
     tilesG = h.el("g", {}, ball);
+    // Map labels (World Conquest: regions and continents), above the hexes; project() moves them with the ball.
+    const labelsG = h.el("g", { class: "globe-labels" }, ball);
+    labelRecs = (g.map.labels || []).map((L) => { const t = g.map.tiles.get(L.key); if (!t) return null;
+      const tx = h.el("text", { class: `maplabel ${L.big ? "big" : ""} ${L.seat ? "ml-p" + L.seat : ""}` }, labelsG); tx.textContent = L.name; return [t.gi, tx]; }).filter(Boolean);
     h.el("circle", { cx: 0, cy: 0, r: Rp * 1.04, class: "globe-shade", fill: "url(#gshade)" }, ball);
     if (!GB.whole) h.el("line", { x1: -Rp * 1.3, y1: CUT * Rp, x2: Rp * 1.3, y2: CUT * Rp, class: "globe-cut" }, base);
     // Half view: a small whole globe in the bottom middle, turned the same way, just the side colours on its hexes.
@@ -144,9 +149,20 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
           if (best && !!best.land !== !!t.land && o.view(best).state !== "hidden") beaches.push([h.el("polygon", { class: t.land ? "beach" : "surf" }, grp), j]);
         }
       }
+      // Country borders (World Conquest): a white line along each edge where this land hex meets another country's.
+      const borders = [];
+      if (t.land && t.country != null && v.state !== "hidden") {
+        const cs = G.corners[t.gi], ns = window.Hex.neighbours(g.map, t);
+        for (let j = 0; j < cs.length; j++) {
+          const a = cs[j], b = cs[(j + 1) % cs.length], m = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+          let best = null, bd = -Infinity;
+          for (const nb of ns) { const c = G.c[nb.gi], d = c[0] * m[0] + c[1] * m[1] + c[2] * m[2]; if (d > bd) { bd = d; best = nb; } }
+          if (best && best.land && best.country != null && best.country !== t.country && o.view(best).state !== "hidden") borders.push([h.el("line", { class: "border" }, grp), j]);
+        }
+      }
       const cg = h.el("g", {}, grp), mg = h.el("g", {}, grp);       // cg: pictures (lean with the ball), mg: markers (upright)
       h.content(cg, g, o, t, v, 0, 0, SIZE - 1, mg);
-      return { t, grp, hgt: 1 + e / Rp, walls, top, extra, beaches, cg, mg, sig: h.sigOf(g, o, t, v, starving) };
+      return { t, grp, hgt: 1 + e / Rp, walls, top, extra, beaches, borders, cg, mg, sig: h.sigOf(g, o, t, v, starving) };
   }
 
   function miniClass(v) {
@@ -172,6 +188,10 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
           const a = topP[j], b = topP[(j + 1) % topP.length];
           poly.setAttribute("points", pts([a, b, [b[0] + (mid[0] - b[0]) * kk, b[1] + (mid[1] - b[1]) * kk], [a[0] + (mid[0] - a[0]) * kk, a[1] + (mid[1] - a[1]) * kk]]));
         }
+      }
+      for (const [ln, j] of r.borders) {                               // country borders along the top edges
+        const a = topP[j], b = topP[(j + 1) % topP.length];
+        ln.setAttribute("x1", a[0].toFixed(1)); ln.setAttribute("y1", a[1].toFixed(1)); ln.setAttribute("x2", b[0].toFixed(1)); ln.setAttribute("y2", b[1].toFixed(1));
       }
       if (r.walls.length && c[2] < 0.08) r.walls.forEach((w) => w.setAttribute("display", "none"));   // right at the edge: no long slabs
       else if (r.walls.length) {
@@ -207,6 +227,14 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
       if (rot(G.c[i])[2] < 0.02) { poly.setAttribute("display", "none"); continue; }
       poly.removeAttribute("display");
       poly.setAttribute("points", pts(G.corners[i].map((v) => { const q = rot(v); return [q[0] * miniR, miniY - q[1] * miniR]; })));
+    }
+    for (const [i, tx] of labelRecs) {                               // labels: on the front of the ball only, fading toward its edge
+      const c = rot(G.c[i]);
+      if (c[2] < 0.3) { tx.setAttribute("display", "none"); continue; }
+      const [x, y] = P(c, 1.03);
+      tx.removeAttribute("display");
+      tx.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${(0.55 + 0.45 * c[2]).toFixed(3)})`);
+      tx.setAttribute("opacity", Math.min(1, (c[2] - 0.3) * 2.5).toFixed(2));
     }
     vis.sort((a, b) => a[0] - b[0]);
     for (const [, grp] of vis) tilesG.appendChild(grp);               // farther tiles first, nearer ones on top

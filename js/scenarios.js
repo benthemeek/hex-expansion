@@ -8,7 +8,7 @@ OUTPUT: window.Scenarios = {LIST [{id, name, about}], get(id), makeMap(id) -> ma
         list, kind: scenario name}}. Tiles carry the usual fields plus name (cities). Rows are offset like a honeycomb and
         re-centred so the middle hex is at 0,0. Each side's region is its starting land (owner = seat); capitals are
         gold. Sides listed in `separate` never touch another side's land (narrow straits become water on their side).
-DEPENDENCIES: hexgrid.js (window.Hex: key, neighbours, distance), scenario-*.js (window.SCENARIOS).
+DEPENDENCIES: globescenario.js (window.GlobeScenario, for scenarios with globe set), hexgrid.js (window.Hex: key, neighbours, distance), scenario-*.js (window.SCENARIOS).
 */
 (function () {
   "use strict";
@@ -29,6 +29,7 @@ DEPENDENCIES: hexgrid.js (window.Hex: key, neighbours, distance), scenario-*.js 
   function makeMap(id) {
     const sc = get(id);
     if (!sc) return null;
+    if (sc.globe) return window.GlobeScenario.make(sc);   // a scenario on the globe (World Conquest): globescenario.js
     const G = sc.grid, tiles = new Map(), list = [];
     const midR = Math.floor(G.rows / 2), midC = Math.floor(G.cols / 2);
     const axial = (c, r) => ({ q: c - (r - (r & 1)) / 2, r });

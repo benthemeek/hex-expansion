@@ -2,11 +2,11 @@
 MODULE: setuplayout.js
 ROLE: Part (of game.js: the New game screen's layout on index.html)
 PURPOSE: Runs the New game screen's switches: "Game options" and "Map options" each have a Simple / Advanced pair
-         (one always ticked); Game options' Scenario box shows the scenario list and the one chosen; the Simple graphics
+         (one always ticked); Game options' Scenario box shows the scenario drop-down (World Conquest first chosen); the Simple graphics
          button next to Music. It only shows, hides and fills in the screen's own fields: game.js, mapoptions.js and
          gameoptions.js read those fields exactly as before.
 INPUT: index.html elements #gamesimple/#gameadv/#gameadvopts (with Game rules #setrules inside), #mapsimple/#setcustom (Advanced map)/#mapbasic, #setscen-on,
-       #scenpick/#scenlist/#scenchosen, the hidden #setscenario select (filled by game.js), the hidden #setsimple box,
+       #scenpick with the #setscenario drop-down (filled by game.js), the hidden #setsimple box,
        #setsimplebtn; the #setup dialog opening (to match the fields game.js has just set).
 OUTPUT: shows/hides those parts; sets #setscenario (firing "change", so scenarioinfo.js, mapoptions.js and gameoptions.js
         update) and #setcustom / #setsimple; going back to Simple game options unticks custom Game rules. No globals.
@@ -31,30 +31,19 @@ DEPENDENCIES: game.js (loaded first: fills #setscenario, resets the fields when 
   pair($("gamesimple"), $("gameadv"), gameShow);
   pair($("mapsimple"), $("setcustom"), () => {});   // Advanced map = #setcustom: mapoptions.js shows the extra boxes
 
-  // Scenario: a button per scenario; the chosen one goes into the hidden #setscenario select.
-  const sel = $("setscenario");
-  function list() {
-    if ($("scenlist").childElementCount) return;
-    for (const o of sel.options) {
-      if (!o.value) continue;
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "scenbtn"; b.dataset.id = o.value; b.textContent = o.textContent;
-      b.addEventListener("click", () => { sel.value = o.value; fire(sel); scenShow(); });
-      $("scenlist").appendChild(b);
-    }
-  }
+  // Scenario: ticking the box shows the drop-down (filled by game.js), starting on World Conquest; unticking means no scenario.
+  const sel = $("setscenario"), DEFAULT = "world";
   function scenShow() {
     const on = $("setscen-on").checked, id = sel.value;
     $("scenpick").hidden = !on;
-    const opt = [...sel.options].find((o) => o.value === id && id);
-    $("scenchosen").textContent = opt ? opt.textContent : "none yet: pick one below";
-    for (const b of $("scenlist").children) b.classList.toggle("on", b.dataset.id === id);
+    const none = [...sel.options].find((o) => !o.value);
+    if (none) none.hidden = on;                      // "None" is the unticked box, not a choice in the list
     // A scenario brings its own map: Size and Type are set by it.
     for (const el of $("mapbasic").querySelectorAll("select")) el.disabled = !!id;
     $("mapsimple").disabled = !!id;
   }
   $("setscen-on").addEventListener("change", () => {
-    list();
+    if ($("setscen-on").checked && !sel.value) { sel.value = [...sel.options].some((o) => o.value === DEFAULT) ? DEFAULT : (sel.options[1] || sel.options[0]).value; fire(sel); }
     if (!$("setscen-on").checked && sel.value) { sel.value = ""; fire(sel); }
     scenShow();
   });
@@ -73,7 +62,6 @@ DEPENDENCIES: game.js (loaded first: fills #setscenario, resets the fields when 
     if (!$("setup").open) return;
     $("mapsimple").checked = !$("setcustom").checked;
     $("setscen-on").checked = !!sel.value;
-    if (sel.value) list();
     gameShow(); scenShow(); gfxShow();
   }
   new MutationObserver(sync).observe($("setup"), { attributes: true, attributeFilter: ["open"] });

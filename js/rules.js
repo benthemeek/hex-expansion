@@ -49,7 +49,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
   function newGame(seed, opts = {}) {
     const sc = opts.scenario && window.Scenarios ? window.Scenarios.get(opts.scenario) : null;   // a historical scenario (scenarios.js)
     Object.assign(NAMES, NAMES0, sc ? sc.sides : {});
-    if (sc) opts = Object.assign({}, opts, { size: "large", shape: "flat", layout: "mirror", turnLimit: opts.turnLimit > 0 ? opts.turnLimit : sc.turns });
+    if (sc) opts = Object.assign({}, opts, { size: "large", shape: sc.globe ? "globe" : "flat", layout: "mirror", turnLimit: opts.turnLimit > 0 ? opts.turnLimit : sc.turns });
     const size = SIZES[opts.size] ? opts.size : "medium", Z = SIZES[size];
     const seats = Object.assign({ 1: "human", 2: "computer", 3: "off", 4: "off" }, opts.seats);
     let order = [1, 2, 3, 4].filter((p) => seats[p] && seats[p] !== "off");
