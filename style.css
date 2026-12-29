@@ -671,6 +671,16 @@ fieldset.setsec.off > *:not(legend) { display: none; }           /* Map options:
 .tcbtn { background: none; border: none; padding: 0 3px; font-size: 16px; line-height: 1; cursor: pointer; color: inherit; }
 .tcbtn.off { opacity: 0.4; filter: grayscale(1); }
 .tcbtn:hover { opacity: 1; }
+/* The turn bar's speaker and music note: drawn (not the 🔊/🎵 emoji, which are grey/near-black on iPhone), bright gold with a dark edge.
+   Off: the icon stays bright and a red "no" circle with a slash sits over it. */
+.tcbtn.tcnote { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 1.4em; height: 1.2em; }
+.tcbtn.tcnote.off { opacity: 1; filter: none; }
+.tc-note { width: 1.2em; height: 1.2em; fill: #ffd84a; stroke: #1a1400; stroke-width: .8; paint-order: stroke; }
+.tc-no { position: absolute; left: 50%; top: 50%; width: 1.4em; height: 1.4em; transform: translate(-50%, -50%); fill: none; stroke: #ff2a2a; stroke-width: 2.8; display: none; filter: drop-shadow(0 0 1px #000); }
+.tcbtn.tcnote.off .tc-no { display: block; }
+.tcbtn.tcnote.off .tc-note { fill: #fff3b8; }
+.tc-note .tc-wave { fill: none; stroke: #ffd84a; stroke-width: 2.2; stroke-linecap: round; }   /* the speaker's sound waves */
+.tcbtn.tcnote.off .tc-wave { stroke: #fff3b8; }
 @media (max-width: 700px) { .tcaudio { margin-left: 6px; padding-left: 0; border-left: none; } .tcbtn { font-size: 15px; padding: 0 2px; } }
 .hexmenu .hm-end.pulse { animation: pulse 1s ease-in-out infinite; }   /* out of resources or armies: End turn flashes */
 .hexmenu .hm-build u { text-decoration-thickness: 2px; text-underline-offset: 2px; }   /* the key letter */

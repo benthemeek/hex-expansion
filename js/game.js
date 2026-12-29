@@ -444,7 +444,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   const soundLabel = () => {                         // the Menu's Sound button and the speaker in the turn bar stay in step
     const on = window.Sounds && !window.Sounds.muted();
     $("soundbtn").textContent = `Sound: ${on ? "on" : "off"}`;
-    $("tcsound").textContent = on ? "🔊" : "🔇"; $("tcsound").classList.toggle("off", !on);
+    $("tcsound").classList.toggle("off", !on); $("tcsound").title = on ? "Sound effects: on (click to mute)" : "Sound effects: off (click to turn on)";   // drawn speaker; off adds the red no-sign (style.css)
   };
   soundLabel();
   $("soundbtn").addEventListener("click", () => { window.Sounds.setMuted(!window.Sounds.muted()); soundLabel(); $("menu").open = false; });
