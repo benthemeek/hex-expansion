@@ -3,7 +3,7 @@ MODULE: motion.js
 ROLE: Library (used by board.js on index.html)
 PURPOSE: Movement on the flat map in full graphics: an army hops in from a neighbouring hex of its own side when it takes a hex or is placed (it drops in from above if there is none) and lifts off when picked up; ships glide in along their lane; new buildings pop up; a hex that changes hands glows once in its new colour.
 INPUT: Motion.note(svg, game, tile, before, after, {spot(key) -> {x, y, e, s}, top(x, y, s, e) -> points}) for each redrawn hex, before and after being what was drawn there ({state, land, owner, army, ship, building, city}); Motion.flush() after a redraw.
-OUTPUT: window.Motion = {note, flush, busy() -> true while something is moving, snap(view) -> the fields it compares}: short-lived shapes in <g id="moves"> (a light <svg id="movelayer"> over the map, so the map itself is not repainted), removed when they finish; the real picture is hidden meanwhile (class "arriving").
+OUTPUT: window.Motion = {note, flush, busy() -> true while something is moving, watch (set by view3d.js: called with hex key, kind of move and the hex it came from), snap(view) -> the fields it compares}: short-lived shapes in <g id="moves"> (a light <svg id="movelayer"> over the map, so the map itself is not repainted), removed when they finish; the real picture is hidden meanwhile (class "arriving").
 DEPENDENCIES: camera.js (window.Camera.onMove), animations.js (window.Anim.on), icons.js (window.Icons), hexgrid.js (window.Hex), rules.js (window.Rules); keyframes in depth.css.
 */
 (function () {
@@ -37,7 +37,7 @@ DEPENDENCIES: camera.js (window.Camera.onMove), animations.js (window.Anim.on), 
     layer(svg).appendChild(w);
     requestAnimationFrame(() => requestAnimationFrame(() => w.classList.remove("held")));
   }
-  const seat = (p) => window.Rules.isSeat(p);
+  const seat = (p) => window.Rules.isSeat(p), tell = (key, cls, from) => { if (window.Motion.watch) window.Motion.watch(key, cls, from ? from.key : null); };   // the 3D view shows the same moves
 
   function flush() {
     const todo = list; list = [];
@@ -61,6 +61,7 @@ DEPENDENCIES: camera.js (window.Camera.onMove), animations.js (window.Anim.on), 
         const x = +m[1], y = +m[2];
         // Where it came from: a neighbour of the same side, one with an army (or ship) if there is one.
         const mine = window.Hex.neighbours(g.map, t).filter((n) => n.owner === b.owner), home = kind === "army" && !taken && mine.find((n) => n.city || n.building === "barracks"), from = home || mine.find((n) => n.army && !n.land === !b.land) || mine.find((n) => n.army) || mine[0], q = from && o.spot(from.key);
+        tell(t.key, kind === "ship" ? "mv-sail" : "mv-march", q ? from : null);
         if (q) play(svg, kind, side, x, y, kind === "ship" ? "mv-sail" : "mv-march", q.x - cx, q.y - q.e - cy, real);
         else play(svg, kind, side, x, y, "mv-drop", 0, 0, real);
       } else if (a.army && !b.army && a.owner === b.owner && seat(a.owner) && !(g.lastRoll && (g.lastRoll.fell || []).some((f) => f.key === t.key))) {
@@ -69,6 +70,7 @@ DEPENDENCIES: camera.js (window.Camera.onMove), animations.js (window.Anim.on), 
       if (b.building && b.building !== a.building && !b.city) {
         const real = grp.querySelector(":scope > .icon-" + b.building);
         const m = real && /translate\(([-\d.]+) ([-\d.]+)\)/.exec(real.getAttribute("transform"));
+        tell(t.key, "mv-build", null);
         if (m) play(svg, b.building, "p" + b.owner, +m[1], +m[2], "mv-build", 0, 0, real);
       }
     }

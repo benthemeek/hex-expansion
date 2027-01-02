@@ -160,6 +160,8 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
     line.removeAttribute("hidden");   // (an <svg> has no .hidden property: use the attribute)
   }
 
+  const spot = (hex) => (window.View3D && window.View3D.rect(key)) || hex.getBoundingClientRect();   // where the hex is on screen, in the map view in use
+
   // In the bar: if the bar (now taller) covers the hex, the map slides up so the hex sits just above it; the line
   // goes from the hex straight down to the bar's top edge, and hides while the hex is under the bar or off screen.
   function placeDocked(box, line, auto) {
@@ -167,12 +169,12 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
     const find = () => document.querySelector(`#board g.hex[data-key="${key}"]`);
     let hex = find();
     if (!hex) { line.setAttribute("hidden", ""); return; }
-    let h = hex.getBoundingClientRect();
+    let h = spot(hex);
     const top = $("dock").getBoundingClientRect().top;
     if (auto === true && h.width > 0 && h.bottom > top - 10 && window.Camera && Camera.panPx) {
       Camera.panPx(0, top - 10 - h.bottom - h.height * 0.5);
       hex = find(); if (!hex) { line.setAttribute("hidden", ""); return; }
-      h = hex.getBoundingClientRect();
+      h = spot(hex);
     }
     const cx = h.left + h.width / 2, cy = h.top + h.width * 0.42;
     if (h.width < 1 || cy > top - 4 || cy < 0 || cx < 0 || cx > window.innerWidth) { line.setAttribute("hidden", ""); return; }
@@ -187,7 +189,7 @@ DEPENDENCIES: rules.js (window.Rules.option, SETTINGS.bombCost), buildings.js (w
     if (home()) return placeDocked(box, line, auto);
     const hex = document.querySelector(`#board g.hex[data-key="${key}"]`);
     if (!hex) { box.style.visibility = "hidden"; if (line) line.setAttribute("hidden", ""); return; }
-    const h = hex.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+    const h = spot(hex), w = wrap.getBoundingClientRect();
     if (h.width < 1) { box.style.visibility = "hidden"; if (line) line.setAttribute("hidden", ""); return; }
     box.style.visibility = "visible";
     const bw = box.offsetWidth, bh = box.offsetHeight, pad = 4;

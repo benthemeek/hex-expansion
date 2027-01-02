@@ -5,7 +5,7 @@ PURPOSE: The "Animations" setting for the full graphics: castle flags waving, tr
          and fading, and the cloud over unexplored land drifting (all moved here on one shared beat of about 12 steps a second, slower on slow devices).
          On by default; saved on this device. Off by itself in Simple graphics and when the device asks for reduced motion.
 INPUT: localStorage "anim" and "shadows" ("on" / "off"); the Menu button #shadowbtn; the Menu button #animbtn (icon + <span class="lbl">) in index.html, if present.
-OUTPUT: window.Anim = {on() -> true/false, setOn(on), delay(seed) -> '--seed:X' style text that puts a picture out of step with its neighbours};
+OUTPUT: window.Anim = {shadowsFor(in 3D?) (which shadow choice applies), on() -> true/false, setOn(on), delay(seed) -> '--seed:X' style text that puts a picture out of step with its neighbours};
         the class "anim" on <body> while the setting is on; the Menu button's label and red "off" sign kept in step.
 DEPENDENCIES: style.css (body.anim rules and keyframes). No other scripts.
 */
@@ -60,8 +60,13 @@ DEPENDENCIES: style.css (body.anim rules and keyframes). No other scripts.
 
   // Shadows (Menu "Shadows", saved on this device, off unless switched on): hills' shadows on their neighbours and the
   // ones under buildings, trees and mountains. Only a class on <body>; depth.css hides them.
-  let shadows = false;
-  try { shadows = localStorage.getItem("shadows") === "on"; } catch (_) { /* no storage: off */ }
+  // The 3D view keeps its own choice ("shadows3d"), on unless switched off.
+  let shadows = false, shadowKey = "shadows";
+  function shadowsFor(in3d) {
+    shadowKey = in3d ? "shadows3d" : "shadows"; shadows = in3d;
+    try { const s = localStorage.getItem(shadowKey); if (s) shadows = s === "on"; } catch (_) { /* no storage: the usual */ }
+    showShadows();
+  }
   function showShadows() {
     document.body.classList.toggle("no-shadows", !shadows);
     const b = document.getElementById("shadowbtn");
@@ -69,11 +74,11 @@ DEPENDENCIES: style.css (body.anim rules and keyframes). No other scripts.
   }
 
   function start() {
-    show(); showShadows();
+    show(); shadowsFor(document.body.classList.contains("in3d"));
     const sb = document.getElementById("shadowbtn");
     if (sb) sb.addEventListener("click", () => {
       shadows = !shadows; showShadows();
-      try { localStorage.setItem("shadows", shadows ? "on" : "off"); } catch (_) { /* this visit only */ }
+      try { localStorage.setItem(shadowKey, shadows ? "on" : "off"); } catch (_) { /* this visit only */ }
       const m = document.getElementById("menu"); if (m) m.open = false;
     });
     const b = document.getElementById("animbtn");
@@ -81,5 +86,5 @@ DEPENDENCIES: style.css (body.anim rules and keyframes). No other scripts.
   }
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 
-  window.Anim = { on: () => on, setOn, delay };
+  window.Anim = { on: () => on, setOn, delay, shadowsFor };
 })();

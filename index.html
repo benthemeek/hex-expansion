@@ -19,7 +19,7 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   <link rel="manifest" href="manifest.webmanifest?v=187">
   <meta name="theme-color" content="#1e2130">
   <link rel="stylesheet" href="style.css?v=187">
-  <link rel="stylesheet" href="depth.css?v=200">
+  <link rel="stylesheet" href="depth.css?v=201">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -40,7 +40,7 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
       <div id="hexmenu" class="hexmenu" hidden></div>
       <div id="cornerboxes" class="cornerboxes"></div>
       <div id="outbar" class="outbar" hidden aria-live="polite"><span id="ob-bank" class="ob-item" title="Resources">💰 <b>0</b></span><span id="ob-army" class="ob-item" title="Army supply">⚔ <b>0</b></span><button id="ob-end" class="ob-end" title="End your turn (E)">End turn</button></div>
-      <div id="zoom"><button id="zoomin" title="Zoom in (or mouse wheel)">+</button><button id="zoomout" title="Zoom out">−</button><button id="zoomfit" title="Show the whole map">Fit</button></div>
+      <div id="zoom"><button id="zoomin" title="Zoom in (or mouse wheel)">+</button><button id="zoomout" title="Zoom out">−</button><button id="zoomfit" title="Show the whole map">Fit</button><button id="view3dq" type="button">3D</button></div>
       <div id="timer" class="timer" hidden></div>
       <div id="winbanner" class="winbanner" hidden>
         <div class="wb-box">
@@ -64,6 +64,7 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
             <button id="watch">Watch computers</button>
             <button id="simplegfx" class="audbtn"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 19.6 7.6v8.8L12 20.8 4.4 16.4V7.6z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Simple graphics: off</span></button>
             <button id="animbtn" class="audbtn"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path class="tc-wave" d="M6 3v18"/><path d="M7 4.5c3-1.6 5.2 1.6 8 0s4-1.2 5.5-.4v8.2c-1.5-.8-2.7-1.2-5.5.4s-5-1.6-8 0z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Animations: on</span></button>
+            <button id="view3dbtn" class="audbtn"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path class="tc-wave" d="M12 3 20 7.5v9L12 21 4 16.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Map view: Classic</span></button>
             <button id="shadowbtn" class="audbtn"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><circle class="tc-wave" cx="10" cy="9" r="5.5"/><path class="tc-wave" d="M7 20h13"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Shadows: off</span></button>
             <button id="soundbtn" class="audbtn"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4.5v15L7 15H3z"/><path class="tc-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.3 5.7a9 9 0 0 1 0 12.6"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Sound: on</span></button>
             <button id="musicbtn" class="audbtn"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 20 2v13.2a3.2 2.6 -20 1 1-2-2.3V6.3L11 7.9v9.3a3.2 2.6 -20 1 1-2-2.3z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Music: on</span></button>
@@ -278,6 +279,7 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
           (composed 1862), played by the <b>U.S. Army</b> from its official bugle-call recordings; a U.S. government work in the public domain, via Wikimedia Commons.</li>
       </ul>
       <p class="small">World Conquest's world map and country borders come from <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> (free, public domain).</p>
+      <p class="small">The 3D map is drawn with <a href="https://threejs.org/" target="_blank" rel="noopener">Three.js</a> (MIT licence).</p>
       <p class="small">Sound effects are made on the fly by the browser, with no sound files. The game itself is free and open (MIT licence).</p>
     </div>
     <div class="buttons"><button type="button" id="creditsclose" class="primary">Close</button></div>
@@ -309,16 +311,16 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   <script data-cfasync="false" src="js/ai-styles.js?v=187"></script>
   <script data-cfasync="false" src="js/ai.js?v=187"></script>
   <script data-cfasync="false" src="js/icons.js?v=200"></script>
-  <script data-cfasync="false" src="js/animations.js?v=200"></script>
+  <script data-cfasync="false" src="js/animations.js?v=201"></script>
   <script data-cfasync="false" src="js/scenery.js?v=200"></script>
-  <script data-cfasync="false" src="js/motion.js?v=200"></script>
+  <script data-cfasync="false" src="js/motion.js?v=201"></script>
   <script data-cfasync="false" src="js/board.js?v=200"></script>
   <script data-cfasync="false" src="js/globeboard.js?v=187"></script>
   <script data-cfasync="false" src="js/camera.js?v=200"></script>
   <script data-cfasync="false" src="js/minimap.js?v=187"></script>
   <script data-cfasync="false" src="js/net.js?v=187"></script>
   <script data-cfasync="false" src="js/extras.js?v=187"></script>
-  <script data-cfasync="false" src="js/hexmenu.js?v=187"></script>
+  <script data-cfasync="false" src="js/hexmenu.js?v=201"></script>
   <script data-cfasync="false" src="js/panelboxes.js?v=187"></script>
   <script data-cfasync="false" src="js/seaticons.js?v=187"></script>
   <script data-cfasync="false" src="js/mapoptions.js?v=187"></script>
@@ -326,6 +328,7 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   <script data-cfasync="false" src="js/turnreport.js?v=187"></script>
   <script data-cfasync="false" src="js/sounds.js?v=187"></script>
   <script data-cfasync="false" src="js/music.js?v=187"></script>
+  <script data-cfasync="false" src="js/view3d.js?v=201"></script>
   <script data-cfasync="false" src="js/game.js?v=200"></script>
   <script data-cfasync="false" src="js/setuplayout.js?v=187"></script>
   <script data-cfasync="false" src="js/sidebar.js?v=200"></script>

@@ -75,3 +75,12 @@ body.no-shadows #board .cast, body.no-shadows #board .fallshade { display: none;
 #board .lane { opacity: 1; fill-opacity: .38; } #board .mist { opacity: 1; fill-opacity: .42; } #board .dying-dim { opacity: 1; fill-opacity: .5; }
 #board .cloudpuff { opacity: 1; fill-opacity: .9; } #board .cloudpuff.hi { opacity: 1; fill-opacity: .85; } #board .farm { opacity: 1; stroke-opacity: .9; } #board .moat { opacity: 1; stroke-opacity: .9; }
 #board .rim-cut { opacity: 1; stroke-opacity: .8; } #board .hex.hidden .side-r, #board .hex.hidden .side-l { opacity: 1; }
+/* The 3D view (view3d.js): its picture and markers lie over the flat map, which stays in step but unseen */
+#view3d, #marks3d { display: none; position: absolute; left: 0; top: 0; width: 100%; }
+body.in3d #view3d { display: block; touch-action: none; cursor: grab; outline-offset: -3px; background: linear-gradient(#8dbdd6, #d3e4ea); } body.in3d #view3d:active { cursor: grabbing; }
+body.in3d #marks3d { display: block; pointer-events: none; overflow: hidden; }
+body.in3d #board, body.in3d #movelayer, body.in3d #scenerybox { visibility: hidden; }
+body.in3d #board * , body.in3d #movelayer * { visibility: hidden !important; animation: none !important; }
+body.in3d #zoom { z-index: 2; } #view3dq { font-weight: 800; color: var(--gold); }
+#tip3d { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; max-width: 94%; padding: 7px 16px; border-radius: 999px; background: rgba(15, 20, 28, .88); color: #e8edf3; font-size: 14px; pointer-events: none; text-align: center; }
+#tip3d[hidden] { display: none; }
