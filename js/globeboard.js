@@ -4,7 +4,7 @@ ROLE: Library (used by board.js on index.html)
 PURPOSE: Draws a Globe-shaped game map as a turning 3D ball in the board's <svg>: every tile is projected from the ball (the far side hidden, nearer tiles drawn over farther ones), land and cities raised from the sea with side walls in their owner's colour, the same fills, rims, sea lanes and starving marks as the flat board, and the same pictures and markers (board.js content) on each tile: pictures stand straight out from the ball like pins (turned away from its middle, seen from above in the middle and side-on at the edge), markers stay upright. Country borders (tiles with a country, World Conquest) as white lines along the edges where two countries meet. Map labels (globe scenarios such as World Conquest: g.map.labels) ride on the front of the ball and fade toward its edge. A shading circle lights the ball from the upper left; a blue glow surrounds it. Turning the ball only moves what the last full draw made, so dragging stays smooth.
 INPUT: GlobeBoard.draw(svg, game, drawOptions, helpers from board.js {el, content, corners, heightOf, topFill, sideFill, SIZE}) -> spots; GlobeBoard.spin(svg, dx, dy) (drag distance in map units) -> spots; GlobeBoard.box(game, SIZE) -> [x, y, w, h]; GlobeBoard.face(game, seat) (turn the ball to show that seat's capital); GlobeBoard.faceDir([x, y, z]); GlobeBoard.onTurn(f) (called after every turn of the ball); GlobeBoard.mini(game, tile) -> {x, y, w, h} on the mini map's flat world map, and GlobeBoard.miniBox; GlobeBoard.fromMini(x, y) -> direction.
 OUTPUT: window.GlobeBoard (also .active: the board shows a globe now, .spots: the latest spots). spots = Map key -> {x, y, e: 0, s (tile size on screen), poly: [[x, y]] its top corners}, used by board.js for rings, dice and animations.
-DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css (.globe-glow, .globe-shade).
+DEPENDENCIES: globe-geo.js (window.Globe), frontier.js (window.Frontier), board.js helpers; styles in style.css (.globe-glow, .globe-shade).
 */
 "use strict";
 (function () {
@@ -149,6 +149,8 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
           if (best && !!best.land !== !!t.land && o.view(best).state !== "hidden") beaches.push([h.el("polygon", { class: t.land ? "beach" : "surf" }, grp), j]);
         }
       }
+      // The outside of a side's territory: a darker, wider band (frontier.js).
+      const outer = window.Frontier.edges(g, o.view, t), bands = outer ? outer.filter(Boolean).map(() => h.el("polygon", { class: `frontier frontier-p${v.owner}` }, grp)) : [];
       // Country borders (World Conquest): a white line along each edge where this land hex meets another country's.
       const borders = [];
       if (t.land && t.country != null && v.state !== "hidden") {
@@ -162,7 +164,7 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
       }
       const cg = h.el("g", {}, grp), mg = h.el("g", {}, grp);       // cg: pictures (lean with the ball), mg: markers (upright)
       h.content(cg, g, o, t, v, 0, 0, SIZE - 1, mg);
-      return { t, grp, hgt: 1 + e / Rp, walls, top, extra, beaches, borders, cg, mg, sig: h.sigOf(g, o, t, v, starving) };
+      return { t, grp, hgt: 1 + e / Rp, walls, top, extra, beaches, outer, bands, borders, cg, mg, sig: h.sigOf(g, o, t, v, starving) };
   }
 
   function miniClass(v) {
@@ -189,6 +191,7 @@ DEPENDENCIES: globe-geo.js (window.Globe), board.js helpers; styles in style.css
           poly.setAttribute("points", pts([a, b, [b[0] + (mid[0] - b[0]) * kk, b[1] + (mid[1] - b[1]) * kk], [a[0] + (mid[0] - a[0]) * kk, a[1] + (mid[1] - a[1]) * kk]]));
         }
       }
+      if (r.outer) window.Frontier.bands(topP, P(c, r.hgt), r.outer, 0.24).forEach((q, n) => r.bands[n].setAttribute("points", pts(q)));
       for (const [ln, j] of r.borders) {                               // country borders along the top edges
         const a = topP[j], b = topP[(j + 1) % topP.length];
         ln.setAttribute("x1", a[0].toFixed(1)); ln.setAttribute("y1", a[1].toFixed(1)); ln.setAttribute("x2", b[0].toFixed(1)); ln.setAttribute("y2", b[1].toFixed(1));

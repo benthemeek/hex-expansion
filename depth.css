@@ -75,6 +75,10 @@ body.no-shadows #board .cast, body.no-shadows #board .fallshade { display: none;
 #board .lane { opacity: 1; fill-opacity: .38; } #board .mist { opacity: 1; fill-opacity: .42; } #board .dying-dim { opacity: 1; fill-opacity: .5; }
 #board .cloudpuff { opacity: 1; fill-opacity: .9; } #board .cloudpuff.hi { opacity: 1; fill-opacity: .85; } #board .farm { opacity: 1; stroke-opacity: .9; } #board .moat { opacity: 1; stroke-opacity: .9; }
 #board .rim-cut { opacity: 1; stroke-opacity: .8; } #board .hex.hidden .side-r, #board .hex.hidden .side-l { opacity: 1; }
+/* The outside of a side's territory (frontier.js): darker and wider than the thin rim inside each hex */
+.frontier { stroke: none; pointer-events: none; }
+.frontier-p1 { fill: #173a7d; } .frontier-p2 { fill: #7d1717; } .frontier-p3 { fill: #8a4606; } .frontier-p4 { fill: #48208a; }
+.hex.memory .frontier { fill-opacity: .7; }
 /* The 3D view (view3d.js): its picture and markers lie over the flat map, which stays in step but unseen */
 #view3d, #marks3d { display: none; position: absolute; left: 0; top: 0; width: 100%; }
 body.in3d #view3d { display: block; touch-action: none; cursor: grab; outline-offset: -3px; background: linear-gradient(#8dbdd6, #d3e4ea); } body.in3d #view3d:active { cursor: grabbing; }
@@ -84,3 +88,24 @@ body.in3d #board * , body.in3d #movelayer * { visibility: hidden !important; ani
 body.in3d #zoom { z-index: 2; } #view3dq { font-weight: 800; color: var(--gold); }
 #tip3d { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; max-width: 94%; padding: 7px 16px; border-radius: 999px; background: rgba(15, 20, 28, .88); color: #e8edf3; font-size: 14px; pointer-events: none; text-align: center; }
 #tip3d[hidden] { display: none; }
+body.in3d.ball3d #view3d { background: radial-gradient(circle at 50% 45%, #1b2c4d, #0a0f1d 70%); }
+/* The big flashing number grows as it fades: keep its box well inside the map, so it never makes the page longer (that added a scroll bar and shook the map).
+   And the space for a scroll bar is always kept free, so the map can't change size when one does appear. */
+#flash { inset: 28%; }
+@media (min-width: 901px) { html { scrollbar-gutter: stable; } }
+/* Player boards on phones and small windows: a name and one line of numbers each, so the map stays visible when all are open (seaticons.js) */
+@media (max-width: 1200px) {
+  .cornerbox { min-width: 0; padding: 4px 8px 5px; }
+  .cornerbox .cb-head { margin-bottom: 1px; font-size: 13px; }
+  .cornerbox .sc-who { display: none; }
+  .cornerbox .sc-row { display: inline-block; margin: 0 9px 0 0; font-size: 0; white-space: nowrap; }
+  .cornerbox .sc-row::before { font-size: 12px; margin-right: 3px; }
+  .cornerbox .sc-row:nth-child(2)::before { content: "🏰"; } .cornerbox .sc-row:nth-child(3)::before { content: "⚔"; } .cornerbox .sc-row:nth-child(4)::before { content: "💰"; }
+  .cornerbox .sc-row:last-child { margin-right: 0; }
+  .cornerbox .sc-ready { margin-left: 9px; } .cornerbox .sc-ready::before { content: "📦"; font-size: 12px; margin-right: 3px; }   /* armies in supply */
+  .cornerbox .sc-row b { font-size: 15px; }
+  .cornerbox .sc-capped::after { content: " full"; font-size: 11px; }
+}
+/* Narrow phones: the side icons are in the turn bar at the top already; without them End turn fits on the screen */
+@media (max-width: 480px) { .dock-seats { display: none; } .dock-seats + .dock-end { margin-left: auto; } }
+@media (min-width: 1201px) { .cornerbox .sc-ready { margin-left: 12px; } .cornerbox .sc-row { white-space: nowrap; } }

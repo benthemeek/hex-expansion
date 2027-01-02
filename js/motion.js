@@ -39,6 +39,12 @@ DEPENDENCIES: camera.js (window.Camera.onMove), animations.js (window.Anim.on), 
   }
   const seat = (p) => window.Rules.isSeat(p), tell = (key, cls, from) => { if (window.Motion.watch) window.Motion.watch(key, cls, from ? from.key : null); };   // the 3D view shows the same moves
 
+  // The neighbour an army hops in from: for a new army a castle or barracks next door, else one with an army, else any of its side's.
+  function origin(g, t, owner, land, kind, taken) {
+    const mine = window.Hex.neighbours(g.map, t).filter((n) => n.owner === owner), home = kind === "army" && !taken && mine.find((n) => n.city || n.building === "barracks");
+    return home || mine.find((n) => n.army && !n.land === !land) || mine.find((n) => n.army) || mine[0] || null;
+  }
+
   function flush() {
     const todo = list; list = [];
     if (!todo.length || calm.matches || !window.Anim || !window.Anim.on()) return;
@@ -59,8 +65,7 @@ DEPENDENCIES: camera.js (window.Camera.onMove), animations.js (window.Anim.on), 
         const m = real && /translate\(([-\d.]+) ([-\d.]+)\)/.exec(real.getAttribute("transform"));
         if (!m) continue;
         const x = +m[1], y = +m[2];
-        // Where it came from: a neighbour of the same side, one with an army (or ship) if there is one.
-        const mine = window.Hex.neighbours(g.map, t).filter((n) => n.owner === b.owner), home = kind === "army" && !taken && mine.find((n) => n.city || n.building === "barracks"), from = home || mine.find((n) => n.army && !n.land === !b.land) || mine.find((n) => n.army) || mine[0], q = from && o.spot(from.key);
+        const from = origin(g, t, b.owner, b.land, kind, taken), q = from && o.spot(from.key);
         tell(t.key, kind === "ship" ? "mv-sail" : "mv-march", q ? from : null);
         if (q) play(svg, kind, side, x, y, kind === "ship" ? "mv-sail" : "mv-march", q.x - cx, q.y - q.e - cy, real);
         else play(svg, kind, side, x, y, "mv-drop", 0, 0, real);
@@ -75,5 +80,5 @@ DEPENDENCIES: camera.js (window.Camera.onMove), animations.js (window.Anim.on), 
       }
     }
   }
-  window.Motion = { note, flush, snap, busy: () => !!document.querySelector("#moves > .mv") };
+  window.Motion = { origin, note, flush, snap, busy: () => !!document.querySelector("#moves > .mv") };
 })();

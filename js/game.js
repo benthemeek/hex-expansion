@@ -437,10 +437,10 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   const scenarioAbout = () => { if (window.ScenarioInfo) window.ScenarioInfo.setup($("setscenario").value); };
   $("setscenario").addEventListener("change", scenarioAbout);
   // Menu: switch simple graphics on or off for this device, and redraw.
-  const simpleLabel = () => {                        // the Menu button and the gold hex in the turn bar stay in step; off adds the red no-sign
+  const simpleLabel = () => {                        // the Menu button and the button beside 3D stay in step
     const on = Board.isSimple();
     $("simplegfx").querySelector(".lbl").textContent = `Simple graphics: ${on ? "on" : "off"}`; $("simplegfx").classList.toggle("off", !on);
-    $("tcsimple").classList.toggle("off", !on); $("tcsimple").title = on ? "Simple graphics: on (click for full graphics)" : "Simple graphics: off (click for simple, faster graphics)";
+    $("simpleq").textContent = on ? "Full" : "Simple"; $("simpleq").title = on ? "Back to full graphics" : "Simple graphics: flat and faster, for slow devices";   // like the 3D button: says what you would switch to
   };
   simpleLabel();
   const pinchLabel = () => { $("pinchzoom").querySelector(".lbl").textContent = `Pinch zoom: ${Camera.pinchOn() ? "on" : "off"}`; $("pinchzoom").classList.toggle("off", !Camera.pinchOn()); };
@@ -475,7 +475,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   $("creditsclose").addEventListener("click", () => $("credits").close());
   const flipSimple = () => { Board.setSimple(!Board.isSimple()); simpleLabel(); if (g) draw(); };
   $("simplegfx").addEventListener("click", () => { flipSimple(); $("menu").open = false; });
-  $("tcsimple").addEventListener("click", (e) => { e.stopPropagation(); flipSimple(); });
+  $("simpleq").addEventListener("click", (e) => { e.stopPropagation(); flipSimple(); });
   $("setupform").addEventListener("submit", (e) => {
     e.preventDefault();
     const seats = {};

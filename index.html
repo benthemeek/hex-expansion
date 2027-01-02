@@ -19,7 +19,7 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   <link rel="manifest" href="manifest.webmanifest?v=187">
   <meta name="theme-color" content="#1e2130">
   <link rel="stylesheet" href="style.css?v=187">
-  <link rel="stylesheet" href="depth.css?v=201">
+  <link rel="stylesheet" href="depth.css?v=211">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -30,7 +30,7 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   <header>
     <h1><img src="logo.svg?v=187" class="logo-sm" alt=""> Hex Expansion</h1>
     <span id="turn">Loading…</span>
-    <div id="turncount" class="turncount" title="Turn counter"><span class="tc-label">TURN</span> <b id="tcnum">1</b><span id="tcof"></span><span id="gameclock" class="gameclock" title="Game time: hours and minutes since this game began">0h 00m</span><span id="seaticons" class="seaticons"></span><span class="tcaudio"><button id="tcsound" class="tcbtn tcnote" type="button" title="Sound effects on/off" aria-label="Sound effects on/off"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4.5v15L7 15H3z"/><path class="tc-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.3 5.7a9 9 0 0 1 0 12.6"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></button><button id="tcmusic" class="tcbtn tcnote" type="button" title="Music on/off" aria-label="Music on/off"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 20 2v13.2a3.2 2.6 -20 1 1-2-2.3V6.3L11 7.9v9.3a3.2 2.6 -20 1 1-2-2.3z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></button><button id="tcsimple" class="tcbtn tcnote" type="button" title="Simple graphics on/off" aria-label="Simple graphics on/off"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 19.6 7.6v8.8L12 20.8 4.4 16.4V7.6z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></button></span></div>
+    <div id="turncount" class="turncount" title="Turn counter"><span class="tc-label">TURN</span> <b id="tcnum">1</b><span id="tcof"></span><span id="gameclock" class="gameclock" title="Game time: hours and minutes since this game began">0h 00m</span><span id="seaticons" class="seaticons"></span><span class="tcaudio"><button id="tcsound" class="tcbtn tcnote" type="button" title="Sound effects on/off" aria-label="Sound effects on/off"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4.5v15L7 15H3z"/><path class="tc-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.3 5.7a9 9 0 0 1 0 12.6"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></button><button id="tcmusic" class="tcbtn tcnote" type="button" title="Music on/off" aria-label="Music on/off"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 20 2v13.2a3.2 2.6 -20 1 1-2-2.3V6.3L11 7.9v9.3a3.2 2.6 -20 1 1-2-2.3z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></button></span></div>
   </header>
   <main>
     <div id="boardwrap">
@@ -40,7 +40,7 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
       <div id="hexmenu" class="hexmenu" hidden></div>
       <div id="cornerboxes" class="cornerboxes"></div>
       <div id="outbar" class="outbar" hidden aria-live="polite"><span id="ob-bank" class="ob-item" title="Resources">💰 <b>0</b></span><span id="ob-army" class="ob-item" title="Army supply">⚔ <b>0</b></span><button id="ob-end" class="ob-end" title="End your turn (E)">End turn</button></div>
-      <div id="zoom"><button id="zoomin" title="Zoom in (or mouse wheel)">+</button><button id="zoomout" title="Zoom out">−</button><button id="zoomfit" title="Show the whole map">Fit</button><button id="view3dq" type="button">3D</button></div>
+      <div id="zoom"><button id="zoomin" title="Zoom in (or mouse wheel)">+</button><button id="zoomout" title="Zoom out">−</button><button id="zoomfit" title="Show the whole map">Fit</button><button id="view3dq" type="button">3D</button><button id="simpleq" type="button">Simple</button></div>
       <div id="timer" class="timer" hidden></div>
       <div id="winbanner" class="winbanner" hidden>
         <div class="wb-box">
@@ -313,23 +313,24 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   <script data-cfasync="false" src="js/icons.js?v=200"></script>
   <script data-cfasync="false" src="js/animations.js?v=201"></script>
   <script data-cfasync="false" src="js/scenery.js?v=200"></script>
-  <script data-cfasync="false" src="js/motion.js?v=201"></script>
-  <script data-cfasync="false" src="js/board.js?v=200"></script>
-  <script data-cfasync="false" src="js/globeboard.js?v=187"></script>
+  <script data-cfasync="false" src="js/motion.js?v=210"></script>
+  <script data-cfasync="false" src="js/frontier.js?v=210"></script>
+  <script data-cfasync="false" src="js/board.js?v=210"></script>
+  <script data-cfasync="false" src="js/globeboard.js?v=210"></script>
   <script data-cfasync="false" src="js/camera.js?v=200"></script>
   <script data-cfasync="false" src="js/minimap.js?v=187"></script>
   <script data-cfasync="false" src="js/net.js?v=187"></script>
   <script data-cfasync="false" src="js/extras.js?v=187"></script>
   <script data-cfasync="false" src="js/hexmenu.js?v=201"></script>
   <script data-cfasync="false" src="js/panelboxes.js?v=187"></script>
-  <script data-cfasync="false" src="js/seaticons.js?v=187"></script>
+  <script data-cfasync="false" src="js/seaticons.js?v=212"></script>
   <script data-cfasync="false" src="js/mapoptions.js?v=187"></script>
   <script data-cfasync="false" src="js/gameoptions.js?v=187"></script>
   <script data-cfasync="false" src="js/turnreport.js?v=187"></script>
   <script data-cfasync="false" src="js/sounds.js?v=187"></script>
   <script data-cfasync="false" src="js/music.js?v=187"></script>
-  <script data-cfasync="false" src="js/view3d.js?v=201"></script>
-  <script data-cfasync="false" src="js/game.js?v=200"></script>
+  <script data-cfasync="false" src="js/view3d.js?v=210"></script>
+  <script data-cfasync="false" src="js/game.js?v=210"></script>
   <script data-cfasync="false" src="js/setuplayout.js?v=187"></script>
   <script data-cfasync="false" src="js/sidebar.js?v=200"></script>
   <script data-cfasync="false" src="js/endchart.js?v=187"></script>

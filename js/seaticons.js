@@ -6,7 +6,7 @@ PURPOSE: The side icons and scoreboards. A little person icon for every side in 
          Clicking an icon shows or hides that side's scoreboard: a floating box in its corner of the map (Blue top
          left, Orange top right, Red bottom right, Purple bottom left) with the person icon at its top left, a hide
          button (✕) at its top right, and the side's numbers: who plays it, cities, army supply (+new a turn, armies
-         on the map / cap) and resources (+income). Every scoreboard starts hidden in a new game.
+         on the map / cap) and resources (+income) with the armies in supply (ready to place) beside them. Every scoreboard starts open in a new game, on computers and phones.
 INPUT: SeatIcons.render(game, info) after every redraw, where info = {stats(p) -> Rules.stats-like numbers,
        who(p) -> "human" / "Expert (Hard)" / a player's name}.
 OUTPUT: window.SeatIcons = {render}; fills #seaticons, #dock-seats (the phone bottom bar) and #cornerboxes (index.html).
@@ -24,7 +24,7 @@ DEPENDENCIES: rules.js (window.Rules.NAMES), style.css (.seaticons / .cornerbox 
     const box = $("seaticons");
     if (!box || !g) return;
     const id = `${g.seed}/${g.startedAt}`;
-    if (id !== gameId) { gameId = id; shown = new Set(); }     // a new game: every scoreboard starts hidden
+    if (id !== gameId) { gameId = id; shown = new Set(g.order); }     // a new game: every scoreboard starts open
     last = { g, info };
     const N = window.Rules.NAMES;
     const html = g.order.map((p) => `<button type="button" class="seaticon${g.out[p] ? " out" : ""}${g.current === p && !g.winner ? " now" : ""}${shown.has(p) ? " open" : ""}" data-p="${p}" title="${N[p]}: ${shown.has(p) ? "hide" : "show"} the scoreboard">${person(p, "si-person")}</button>`).join("");
@@ -47,7 +47,7 @@ DEPENDENCIES: rules.js (window.Rules.NAMES), style.css (.seaticons / .cornerbox 
     const total = pl.supply + s.armies, inc = s.armyIncome, gain = Math.max(0, Math.min(inc, s.cap - total));
     const plus = gain < inc ? `<span class="sc-capped" title="Army cap: only ${gain} of the ${inc} new armies will fit">(+${gain} of ${inc}, capped)</span>`
       : `<span class="sc-plus">(+${inc})</span>`;
-    return `<div class="sc-row" title="${pl.supply} ready to place, ${s.armies} on the map, cap ${s.cap}, +${inc} new a turn"><b>${total}/${s.cap}</b> ${plus} army supply</div>`;
+    return `<div class="sc-row" title="${pl.supply} ready to place, ${s.armies} on the map, cap ${s.cap}, +${inc} new a turn"><b>${total}/${s.cap}</b> ${plus} armies</div>`;
   }
 
   // The floating scoreboards, one in each shown side's corner of the map.
@@ -63,7 +63,7 @@ DEPENDENCIES: rules.js (window.Rules.NAMES), style.css (.seaticons / .cornerbox 
         + (out ? `<div class="sc-out">Out of the game.</div>` :
           `<div class="sc-row"><b>${s.cities}</b> cities</div>`
           + armyRow(pl, s)
-          + `<div class="sc-row"><b>${pl.bank}</b> resources (+${s.income})</div>`)
+          + `<div class="sc-row"><b>${pl.bank}</b> resources (+${s.income})<span class="sc-ready" title="${pl.supply} armies in supply, ready to place">⚔ <b>${pl.supply}</b> in supply</span></div>`)
         + `</div>`;
     }).join("");
     host.querySelectorAll(".cb-hide").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); toggle(+b.dataset.p); }; });

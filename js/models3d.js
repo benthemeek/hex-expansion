@@ -2,13 +2,13 @@
 MODULE: models3d.js
 ROLE: Library (used by view3d.js)
 PURPOSE: The 3D pieces of the map: hex blocks, castles, armies (round columns), ships, trees, mountains, farms, barracks, harbours, watchtowers, ruins and clouds, built from a few simple solid shapes. Also the material that gives stone and grass their texture and makes flags wave, trees sway and ships rock (done by the graphics card).
-INPUT: window.Models3D(THREE) -> {shapes, material, clock, tile(t) -> parts, high(t)}. t = {x, z, s: "v" seen / "m" remembered / "h" hidden, l land, o owner 0-5, t terrain or "", u building, f building not ready, c city, g capital, a army's seat, b ship's seat, n cut off, d starving}.
+INPUT: window.Models3D(THREE) -> {shapes, material, clock, ball ({value: 1} on a globe), tile(t) -> parts, high(t), tint(colour, mist, dark) -> [r, g, b], SIDE, DARK (territory borders), PALE, LAND (colours)}. t = {x, z, s: "v" seen / "m" remembered / "h" hidden, l land, o owner 0-5, t terrain or "", u building, f building not ready, c city, g capital, a army's seat, b ship's seat, n cut off, d starving, w: "" or a 1 or 0 per edge (1 = the outside of a territory, see frontier.js)}.
 OUTPUT: window.Models3D. A part = {kind, m: 16 numbers (place), c: [r, g, b], v: [movement kind, x, y, z], w: "army" | "build" | ""}; high(t) = the height of the hex's top.
 DEPENDENCIES: lib/three.min.js (passed in); no page elements.
 */
 window.Models3D = (THREE) => {
 "use strict";
-const SIDE=[0,"#2f7bff","#ff4646","#ff951a","#a04df2"],PALE=[0,"#9dbdf0","#f0adad","#f2cf9d","#d3b6ef"];
+const SIDE=[0,"#2f7bff","#ff4646","#ff951a","#a04df2"],DARK=[0,"#143a86","#8c1616","#944a04","#4c1f96"],PALE=[0,"#9dbdf0","#f0adad","#f2cf9d","#d3b6ef"];
 const LAND={plain:"#5f9f3c",hill:"#8f9448",forest:"#3f8038",ruins:"#869a5e"},CALM=.62;   // CALM: how strong the colours are (1 = full)
 // Every solid shape is one of these few, each drawn in a single go however many copies there are.
 const hex=(r,b)=>{const s=new THREE.Shape();for(let i=0;i<6;i++){const a=Math.PI/3*i+Math.PI/6;s[i?"lineTo":"moveTo"](r*Math.cos(a),r*Math.sin(a))}s.closePath();
@@ -27,7 +27,7 @@ function paint(color){const k=color+soft+"/"+dark;let c=paints.get(k);if(!c){con
 function put(kind,color,x,y,z,sx=1,sy=sx,sz=sx,ry=0,rz=0){dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.rotation.set(0,ry,rz);base.updateMatrixWorld(true);
  out.push({kind,m:dummy.matrixWorld.toArray(),c:paint(color),v:[move,...pivot],w:what})}
 const at=(x,y,z,turn=0,size=1)=>{base.position.set(x,y,z);base.rotation.set(0,turn,0);base.scale.setScalar(size)};
-const rnd=(t,n)=>{const v=Math.sin(t.x*12.9898+t.z*78.233+n*37.719)*43758.5453;return v-Math.floor(v)};
+const rnd=(t,n)=>{const v=Math.sin(t.x*12.9898+t.z*78.233+(t.i||0)*4.717+n*37.719)*43758.5453;return v-Math.floor(v)};
 
 const flag=(x,y,z,c,h=.5)=>{const was=[move,pivot];if(move<0)moving(0);put("rod","#6b4a2b",x,y,z,.035,h,.035);if(!move)moving(2,x,y+h-.1,z);put("cloth",c,x,y+h-.11,z,.46,.2,.03);[move,pivot]=was};
 const crown=(c,x,y,z,r,n)=>{for(let i=0;i<n;i++){const a=i/n*Math.PI*2+.4;put("box",c,x+Math.cos(a)*r,y,z+Math.sin(a)*r,.09,.1,.09,-a)}};
@@ -52,14 +52,18 @@ harbour(t){put("box","#d98f4f",-.1,0,-.1,.5,.36,.44);put("roof","#3a7fb5",-.1,.3
 tower(t){moving(-1,0,0,0);put("rod","#b9ab8d",0,0,0,.4,.85,.4);put("rod","#8d7f65",0,.85,0,.52,.09,.52);crown("#b9ab8d",0,.94,0,.21,7);put("box","#6b4a2b",0,0,.19,.13,.2,.04);put("box","#6b4a2b",0,.5,.19,.06,.15,.04);flag(0,.94,0,SIDE[t.o]||"#8a8f9c",.5);moving(0)},
 ruins(t){moving(-1,0,0,0);const c="#98958a";put("box",c,0,0,-.38,.86,.38,.13);put("box",c,-.4,0,0,.13,.28,.7);put("box",c,.4,0,-.16,.13,.34,.4);put("box",c,-.27,0,.36,.3,.18,.13);put("box",c,.28,0,.36,.14,.12,.14,.5);put("rod",c,0,0,.05,.16,.34,.16);put("rod",c,.16,.05,.16,.14,.3,.14,.6,1.45);moving(0)}};
 
-const mat=new THREE.MeshStandardMaterial({roughness:.62,metalness:0}),clock={value:0};
+const mat=new THREE.MeshStandardMaterial({roughness:.62,metalness:0}),clock={value:0},ball={value:0};   // ball = 1: pieces stand on a globe round 0,0,0, so "up" is different for each
 // Movement is done by the graphics card: trees bend more toward the top, flags ripple more toward the free end, ships rock.
-mat.onBeforeCompile=s=>{s.uniforms.uT=clock;s.vertexShader="attribute vec4 aMove;uniform float uT;varying vec4 vS;varying vec3 vW;\n"+s.vertexShader.replace("#include <project_vertex>",`vec4 w4=instanceMatrix*vec4(transformed,1.);
- float h=w4.y-aMove.z,f=aMove.y*.55+aMove.w*.35;
- if(aMove.x>2.5){float a=sin(uT*1.5+f)*.07,b=sin(uT*1.1+f*1.7)*.05;w4.x-=h*a;w4.y+=(w4.x-aMove.y)*a+sin(uT*1.3+f)*.035;w4.z+=h*b;}
- else if(aMove.x>1.5){float d=max(0.,w4.x-aMove.y);w4.z+=sin(d*13.-uT*6.5+f)*d*.26;w4.y+=sin(d*9.-uT*5.+f)*d*.12;}
- else if(aMove.x>.5){float k=max(0.,h);k=k*k*.16;w4.x+=(sin(uT*1.4+f)+.4*sin(uT*3.1+f*2.))*k;w4.z+=sin(uT*1.1+f*1.3)*k*.6;}
- vS=vec4(w4.xyz-aMove.yzw,aMove.x);vW=mat3(instanceMatrix)*objectNormal;
+mat.onBeforeCompile=s=>{s.uniforms.uT=clock;s.uniforms.uBall=ball;s.vertexShader="attribute vec4 aMove;uniform float uT;uniform float uBall;varying vec4 vS;varying vec3 vW;\n"+s.vertexShader.replace("#include <project_vertex>",`vec4 w4=instanceMatrix*vec4(transformed,1.);
+ vec3 up=vec3(0.,1.,0.),ex=vec3(1.,0.,0.),ez=vec3(0.,0.,1.);
+ if(uBall>.5&&dot(aMove.yzw,aMove.yzw)>.01){up=normalize(aMove.yzw);if(abs(up.y)<.999)ex=normalize(cross(vec3(0.,1.,0.),up));ez=cross(ex,up);}
+ vec3 q=w4.xyz-aMove.yzw;q=vec3(dot(q,ex),dot(q,up),dot(q,ez));   // the place seen from the piece's own foot
+ float h=q.y,f=aMove.y*.55+aMove.w*.35;
+ if(aMove.x>2.5){float a=sin(uT*1.5+f)*.07,b=sin(uT*1.1+f*1.7)*.05;q.x-=h*a;q.y+=q.x*a+sin(uT*1.3+f)*.035;q.z+=h*b;}
+ else if(aMove.x>1.5){float d=max(0.,q.x);q.z+=sin(d*13.-uT*6.5+f)*d*.26;q.y+=sin(d*9.-uT*5.+f)*d*.12;}
+ else if(aMove.x>.5){float k=max(0.,h);k=k*k*.16;q.x+=(sin(uT*1.4+f)+.4*sin(uT*3.1+f*2.))*k;q.z+=sin(uT*1.1+f*1.3)*k*.6;}
+ if(aMove.x>.5)w4.xyz=aMove.yzw+ex*q.x+up*q.y+ez*q.z;
+ vS=vec4(q,aMove.x);vec3 wn=mat3(instanceMatrix)*objectNormal;vW=vec3(dot(wn,ex),dot(wn,up),dot(wn,ez));
  vec4 mvPosition=modelViewMatrix*w4;gl_Position=projectionMatrix*mvPosition;`);
 s.fragmentShader=`varying vec4 vS;varying vec3 vW;
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -75,6 +79,7 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i)
 
 const LIFT={hill:.5,forest:.18,ruins:.06},high=t=>t.s==="h"?.34:!t.l?-.3:(LIFT[t.t]||0)+(t.c?.16:0);
 function tile(t){out=[];what="";const y=high(t);soft=t.s==="m"?.4:0;dark=t.d?.45:0;at(t.x,y,t.z);
+ if(t.w&&!t.i)for(let i=0;i<6;i++)if(t.w[i]==="1"){const a=Math.PI/3*i;put("box",DARK[t.o],Math.cos(a)*.765,-.02,Math.sin(a)*.765,.2,.14,1.02,-a)}   // a low wall round the territory
  if(t.s==="h"){moving(-3,0,0,0);put("tile","#b4bec8",0,0,0,1,1.1,1);for(let i=0;i<4;i++)put("ball",i%2?"#ccd3da":"#c2cad2",(rnd(t,i)-.5)*1.1,rnd(t,i+9)*.12,(rnd(t,i+5)-.5)*1.1,1.15+rnd(t,i+2)*.7,.44+rnd(t,i+3)*.3,1.1+rnd(t,i+4)*.5);moving(0);return out}
  const own=t.o>0&&t.o<5,col=own?(t.n?PALE:SIDE)[t.o]:null;
  if(!t.l){put("tile",col||"#2fa9df",0,0,0,1.06,1,1.06);if(col)put("cap","#49bdec",0,.045,0,.93,1,.93);
@@ -89,5 +94,6 @@ function tile(t){out=[];what="";const y=high(t);soft=t.s==="m"?.4:0;dark=t.d?.45
  if(t.u&&DRAW[t.u]){const k=t.t||t.a,was=soft;if(t.f)soft=Math.max(soft,.5);what="build";at(t.x+(t.t&&!t.a?.2:t.a&&t.u!=="farm"?-.18:0),g,t.z+(t.t?.2:t.a&&t.u!=="farm"?-.16:0),0,k&&t.u!=="farm"?.82:1);DRAW[t.u](t);what="";soft=was}
  if(t.a){what="army";at(t.x+(busy?.4:0),g,t.z+(busy?.42:0),0,busy?.82:1.1);DRAW.column(t);what=""}
  return out}
-return{shapes:G,material:mat,clock,tile,high};
+const tint=(c,s,k)=>{soft=s;dark=k;const r=paint(c);soft=dark=0;return r};
+return{shapes:G,material:mat,clock,ball,tile,high,tint,SIDE,DARK,PALE,LAND};
 };

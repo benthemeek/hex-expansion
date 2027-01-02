@@ -2,7 +2,7 @@
 MODULE: land3d.js
 ROLE: Library (used by view3d.js)
 PURPOSE: The blurred, unplayable 3D landscape round the board (sea, shores, fields, mountains). Historical scenarios continue the real coastline; other maps get invented land that joins up with the edge hexes the viewer has seen (never with hidden ones, so nothing leaks out).
-INPUT: window.Land3D(THREE, scene) -> {paint(tiles, grid, half)}. tiles as in models3d.js; grid = a scenario's {lon0, lat0, dlon, dlat} or null; half = [half width, half depth] of the board.
+INPUT: window.Land3D(THREE, scene) -> {paint(tiles, grid, half), show(on)}. tiles as in models3d.js; grid = a scenario's {lon0, lat0, dlon, dlat} or null; half = [half width, half depth] of the board.
 OUTPUT: window.Land3D; paint puts one ground mesh in the scene, replacing the last.
 DEPENDENCIES: lib/three.min.js (passed in); geo-world.js (window.GEO_WORLD) for real coastlines.
 */
@@ -38,5 +38,5 @@ function scenery(){if(land){scene.remove(land);land.geometry.dispose()}
 function paint(){const b=5,k=Math.round(N/(1+b*.55)),x=view2.getContext("2d");tiny.width=tiny.height=k;const y=tiny.getContext("2d");y.imageSmoothingQuality=x.imageSmoothingQuality="high";y.drawImage(sharp,0,0,k,k);x.clearRect(0,0,N,N);x.drawImage(tiny,0,0,N,N);tex.needsUpdate=true}
 
 
-return{paint(tiles,grid,h){T=tiles;M={grid:grid&&window.GEO_WORLD?grid:null};half=h;scenery()}};
+return{show(on){if(land)land.visible=on},paint(tiles,grid,h){T=tiles;M={grid:grid&&window.GEO_WORLD?grid:null};half=h;scenery()}};
 };

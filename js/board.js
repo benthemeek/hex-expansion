@@ -4,7 +4,7 @@ ROLE: Library (used by game.js on index.html)
 PURPOSE: Draws the hex map in a tilted, raised (2.5D) view, with each seat's big Cities / Army supply / Resources numbers in its corner of the empty space around the map: each hex is a little block whose height follows its terrain; land is green (paler for the wild, yellow-green for no-man's land) with a seat's land shown by a rim and side walls in its colour (Blue, Red, Orange, Purple), starving wild land by a dotted rim in the colour of the seat that will get it, hexes and cities the viewer has under a 50% dice chance against by a small white shield with "1 in N", and the viewer's own hexes and cities that the best enemy has under a 50% chance against by a shield in the viewer's colour, sea lanes (water a seat holds) tinted in its colour, a red skull and −1 on starving (cut-off) armies and ships, pictures for cities, armies, ships, landmarks and buildings, and (on a separate top layer, redrawn as the pointer moves) the hover/attack/defence rings, before an attack or siege, tiny dice in each side's colour for how many dice each rolls (yours on top, the defender's smaller below), what a click on the hovered hex would cost and your resources and army supply after it ("−1", "−2" for a ship, "−1 −⚔" when taking a hex also uses up one of your armies), and the last dice roll.
 INPUT: Board.draw(svg, game, {view(tile) -> Fog view, viewer (seat whose odds to show, or 0), starving (Map key -> seat)}); Board.overlay(svg, game, {hover, option, bank, supply (your totals, to show what's left after the click)}); Board.worldBox(game) -> [x, y, w, h] of the whole map.
 OUTPUT: window.Board = {setSimple(on) / isSimple() (simple graphics, saved on this device), draw (a Globe map is handed to globeboard.js), overlay, worldBox, spin(svg, dx, dy) (turn the globe by a drag of dx, dy map units), at(tile) -> {x, y, s} (flat map position), TILT, fx(svg, [{key, p}]) (animation of armies lost in a dice fight), spent(svg, key, seat, change in resources, change in army supply, resources left, supply left) (floating amounts after a click)}: fills the <svg> with <g id="base"> (one <g class="hex ..." data-key> per hex) and <g id="over">.
-DEPENDENCIES: scenery.js (window.Scenery, optional: the landscape round a flat map), motion.js (window.Motion, optional: armies and ships moving), depth.css (light and shadow), animations.js (window.Anim.delay, optional: cloud drift timing), hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (window.Icons, the pictures), loaded first; colours from style.css.
+DEPENDENCIES: frontier.js (window.Frontier: the outside edges of each territory), scenery.js (window.Scenery, optional: the landscape round a flat map), motion.js (window.Motion, optional: armies and ships moving), depth.css (light and shadow), animations.js (window.Anim.delay, optional: cloud drift timing), hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (window.Icons, the pictures), loaded first; colours from style.css.
 
 */
 (function () {
@@ -154,7 +154,7 @@ DEPENDENCIES: scenery.js (window.Scenery, optional: the landscape round a flat m
     const sh = shieldOf(g, o, t, v);
     const front = v.state === "hidden" && !g.map.globe ? frontHidden(g, o, t).map((b) => (b ? 1 : 0)).join("") : "";
     return [front, v.state, v.land ? 1 : 0, v.owner, v.city ? 1 : 0, v.army || 0, v.ship || 0, v.supplied ? 1 : 0, v.terrain, v.building || "", v.ready ? 1 : 0,
-      t.owner, t.supplied ? 1 : 0, starving.has(t.key) ? "s" + starving.get(t.key) : "", sh ? sh.join(":") : "", beachMask, o.viewer || 0,
+      t.owner, t.supplied ? 1 : 0, starving.has(t.key) ? "s" + starving.get(t.key) : "", sh ? sh.join(":") : "", beachMask, (window.Frontier.edges(g, o.view, t) || []).map((b) => (b ? 1 : 0)).join(""), o.viewer || 0,
       simple || g.map.globe || v.state === "hidden" ? "" : fallers(g, o, t, heightOf(v)).join() + isDeep(g, o, t)].join("|");
   }
 
@@ -193,7 +193,7 @@ DEPENDENCIES: scenery.js (window.Scenery, optional: the landscape round a flat m
     const y = y0 * TILT, e = heightOf(v), s = SIZE - 1;
     spots.set(t.key, { x, y, e, s });
     const grp = el("g", { class: "hex " + v.state + (v.land ? " land" : " water"), "data-key": t.key });
-    const fill = topFill(v), side = sideFill(v);
+    const band = el("g", {}), fill = topFill(v), side = sideFill(v);
     const dim = (c, k) => (v.state === "hidden" ? c : `color-mix(in srgb, ${c} ${k}%, #000)`);   // a wall in shade: a plain darker colour, no filter
     const hidWalls = v.state === "hidden" ? frontHidden(g, o, t) : [false, false];   // cloud in front covers these walls
     if (e > 0 && !(hidWalls[0] && hidWalls[1])) {
@@ -212,6 +212,8 @@ DEPENDENCIES: scenery.js (window.Scenery, optional: the landscape round a flat m
     if (v.state !== "hidden" && R.isSeat(v.owner) && !(simple && v.land)) {
       el("polygon", { points: top(x, y, s - 3, e), class: `rim rim-p${v.owner}` + (v.supplied ? "" : " rim-cut") }, grp);
     }
+    const outer = window.Frontier.edges(g, o.view, t);                   // the outside of a side's territory: a darker, wider band
+    if (outer) for (const q of window.Frontier.bands([0, 1, 2, 3, 4, 5].map((i) => corner(x, y, s + 0.6, i, e)), [x, y - e], outer, 0.24)) el("polygon", { points: pts(q), class: `frontier frontier-p${v.owner}` }, band);
     if (v.state === "visible" && v.owner === R.WILD && starving.has(t.key)) {    // starving wild land
       const to = starving.get(t.key);
       el("polygon", { points: top(x, y, s, e), class: "dying-dim" }, grp);           // the hex darkens, as if dying
@@ -219,6 +221,7 @@ DEPENDENCIES: scenery.js (window.Scenery, optional: the landscape round a flat m
     }
     if (v.state !== "hidden" && !simple) beach(grp, g, o, t, x, y, x0p(t), s, e);   // sand along land edges that touch known water, surf along water edges that touch known land
     if (v.state === "memory" && !simple) el("polygon", { points: top(x, y, s, e), class: "mist" }, grp);   // explored, not in view: grey mist
+    if (band.firstChild) grp.appendChild(band);                          // over sand and mist, under the pictures
     content(grp, g, o, t, v, x, y - e, s);
     return grp;
   }
