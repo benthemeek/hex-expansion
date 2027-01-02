@@ -19,8 +19,14 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   <link rel="manifest" href="manifest.webmanifest?v=187">
   <meta name="theme-color" content="#1e2130">
   <link rel="stylesheet" href="style.css?v=187">
+  <link rel="stylesheet" href="depth.css?v=200">
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <linearGradient id="dSheen" x1=".15" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#001018" stop-opacity=".26"/></linearGradient>
+    <linearGradient id="dWater" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#8fe3ee" stop-opacity=".2"/><stop offset=".6" stop-color="#8fe3ee" stop-opacity="0"/></linearGradient>
+    <linearGradient id="dWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient>
+  </defs></svg>
   <header>
     <h1><img src="logo.svg?v=187" class="logo-sm" alt=""> Hex Expansion</h1>
     <span id="turn">Loading…</span>
@@ -58,6 +64,7 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
             <button id="watch">Watch computers</button>
             <button id="simplegfx" class="audbtn"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 19.6 7.6v8.8L12 20.8 4.4 16.4V7.6z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Simple graphics: off</span></button>
             <button id="animbtn" class="audbtn"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path class="tc-wave" d="M6 3v18"/><path d="M7 4.5c3-1.6 5.2 1.6 8 0s4-1.2 5.5-.4v8.2c-1.5-.8-2.7-1.2-5.5.4s-5-1.6-8 0z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Animations: on</span></button>
+            <button id="shadowbtn" class="audbtn"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><circle class="tc-wave" cx="10" cy="9" r="5.5"/><path class="tc-wave" d="M7 20h13"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Shadows: off</span></button>
             <button id="soundbtn" class="audbtn"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4.5v15L7 15H3z"/><path class="tc-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.3 5.7a9 9 0 0 1 0 12.6"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Sound: on</span></button>
             <button id="musicbtn" class="audbtn"><span class="audicon" aria-hidden="true"><svg class="tc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 20 2v13.2a3.2 2.6 -20 1 1-2-2.3V6.3L11 7.9v9.3a3.2 2.6 -20 1 1-2-2.3z"/></svg><svg class="tc-no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/></svg></span><span class="lbl">Music: on</span></button>
             <button id="creditsbtn">Credits</button>
@@ -301,11 +308,13 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   <script data-cfasync="false" src="js/rules.js?v=187"></script>
   <script data-cfasync="false" src="js/ai-styles.js?v=187"></script>
   <script data-cfasync="false" src="js/ai.js?v=187"></script>
-  <script data-cfasync="false" src="js/icons.js?v=187"></script>
-  <script data-cfasync="false" src="js/animations.js?v=187"></script>
-  <script data-cfasync="false" src="js/board.js?v=187"></script>
+  <script data-cfasync="false" src="js/icons.js?v=200"></script>
+  <script data-cfasync="false" src="js/animations.js?v=200"></script>
+  <script data-cfasync="false" src="js/scenery.js?v=200"></script>
+  <script data-cfasync="false" src="js/motion.js?v=200"></script>
+  <script data-cfasync="false" src="js/board.js?v=200"></script>
   <script data-cfasync="false" src="js/globeboard.js?v=187"></script>
-  <script data-cfasync="false" src="js/camera.js?v=187"></script>
+  <script data-cfasync="false" src="js/camera.js?v=200"></script>
   <script data-cfasync="false" src="js/minimap.js?v=187"></script>
   <script data-cfasync="false" src="js/net.js?v=187"></script>
   <script data-cfasync="false" src="js/extras.js?v=187"></script>
@@ -317,8 +326,9 @@ DEPENDENCIES: style.css, js/hexgrid.js, js/fog.js, js/buildings.js, js/rules.js,
   <script data-cfasync="false" src="js/turnreport.js?v=187"></script>
   <script data-cfasync="false" src="js/sounds.js?v=187"></script>
   <script data-cfasync="false" src="js/music.js?v=187"></script>
-  <script data-cfasync="false" src="js/game.js?v=187"></script>
+  <script data-cfasync="false" src="js/game.js?v=200"></script>
   <script data-cfasync="false" src="js/setuplayout.js?v=187"></script>
+  <script data-cfasync="false" src="js/sidebar.js?v=200"></script>
   <script data-cfasync="false" src="js/endchart.js?v=187"></script>
   <script data-cfasync="false" src="js/dock.js?v=187"></script>
 </body>

@@ -361,7 +361,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     bannerShown = false; $("winbanner").hidden = true;
     $("cover").hidden = true;
     const code = [1, 2, 3, 4].map((p) => LETTER[seatValue(p)] || "-").join("");
-    history.replaceState(null, "", `?seed=${seed}&size=${g.size}&seats=${code}&limit=${g.turnLimit}` + (g.shape === "globe" ? "&shape=globe" : "") + (g.layout === "random" ? "&layout=random" : "") + (g.scenario ? `&scenario=${g.scenario}` : "") + (g.custom && window.MapOptions ? `&map=${window.MapOptions.code(g.custom)}` : "") + (g.rules && window.GameOptions ? `&rules=${window.GameOptions.code(g.rules)}` : "") + (g.fogOff ? "&fog=off" : "") + (g.fov ? "" : "&fov=off") + (turnSecs ? `&timer=${turnSecs}` : "") + (menuUI ? "" : "&menu=0"));
+    try { history.replaceState(null, "", `?seed=${seed}&size=${g.size}&seats=${code}&limit=${g.turnLimit}` + (g.shape === "globe" ? "&shape=globe" : "") + (g.layout === "random" ? "&layout=random" : "") + (g.scenario ? `&scenario=${g.scenario}` : "") + (g.custom && window.MapOptions ? `&map=${window.MapOptions.code(g.custom)}` : "") + (g.rules && window.GameOptions ? `&rules=${window.GameOptions.code(g.rules)}` : "") + (g.fogOff ? "&fog=off" : "") + (g.fov ? "" : "&fov=off") + (turnSecs ? `&timer=${turnSecs}` : "") + (menuUI ? "" : "&menu=0")); } catch (_) { /* a page that may not change its address: play on */ }
     Camera.resetFingers(); Camera.setWorld(Board.worldBox(g)); globeSpin();
     if (window.ScenarioInfo) window.ScenarioInfo.howto(g.scenario);
     if (window.Music && !$("setup").open) window.Music.play("game");   // music.js: Restart this map etc. (the New game screen switches itself when it closes)

@@ -4,7 +4,7 @@ ROLE: Library (used by game.js on index.html)
 PURPOSE: Draws the hex map in a tilted, raised (2.5D) view, with each seat's big Cities / Army supply / Resources numbers in its corner of the empty space around the map: each hex is a little block whose height follows its terrain; land is green (paler for the wild, yellow-green for no-man's land) with a seat's land shown by a rim and side walls in its colour (Blue, Red, Orange, Purple), starving wild land by a dotted rim in the colour of the seat that will get it, hexes and cities the viewer has under a 50% dice chance against by a small white shield with "1 in N", and the viewer's own hexes and cities that the best enemy has under a 50% chance against by a shield in the viewer's colour, sea lanes (water a seat holds) tinted in its colour, a red skull and −1 on starving (cut-off) armies and ships, pictures for cities, armies, ships, landmarks and buildings, and (on a separate top layer, redrawn as the pointer moves) the hover/attack/defence rings, before an attack or siege, tiny dice in each side's colour for how many dice each rolls (yours on top, the defender's smaller below), what a click on the hovered hex would cost and your resources and army supply after it ("−1", "−2" for a ship, "−1 −⚔" when taking a hex also uses up one of your armies), and the last dice roll.
 INPUT: Board.draw(svg, game, {view(tile) -> Fog view, viewer (seat whose odds to show, or 0), starving (Map key -> seat)}); Board.overlay(svg, game, {hover, option, bank, supply (your totals, to show what's left after the click)}); Board.worldBox(game) -> [x, y, w, h] of the whole map.
 OUTPUT: window.Board = {setSimple(on) / isSimple() (simple graphics, saved on this device), draw (a Globe map is handed to globeboard.js), overlay, worldBox, spin(svg, dx, dy) (turn the globe by a drag of dx, dy map units), at(tile) -> {x, y, s} (flat map position), TILT, fx(svg, [{key, p}]) (animation of armies lost in a dice fight), spent(svg, key, seat, change in resources, change in army supply, resources left, supply left) (floating amounts after a click)}: fills the <svg> with <g id="base"> (one <g class="hex ..." data-key> per hex) and <g id="over">.
-DEPENDENCIES: animations.js (window.Anim.delay, optional: cloud drift timing), hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (window.Icons, the pictures), loaded first; colours from style.css.
+DEPENDENCIES: scenery.js (window.Scenery, optional: the landscape round a flat map), motion.js (window.Motion, optional: armies and ships moving), depth.css (light and shadow), animations.js (window.Anim.delay, optional: cloud drift timing), hexgrid.js (window.Hex), rules.js (window.Rules) and icons.js (window.Icons, the pictures), loaded first; colours from style.css.
 
 */
 (function () {
@@ -86,6 +86,12 @@ DEPENDENCIES: animations.js (window.Anim.delay, optional: cloud drift timing), h
   }
 
   function worldBox(g) {
+    const b = mapBox(g);
+    if (g.map.globe || simple) return b;
+    const m = b[2] * 0.045;
+    return [b[0] - m, b[1] - m, b[2] + 2 * m, b[3] + 2 * m];
+  }
+  function mapBox(g) {
     if (g.map.globe) return window.GlobeBoard.box(g, SIZE);
     if (g.map.rect) {                     // a scenario map (a honeycomb rectangle): a box round its hexes, centred on 0,0
       let mx = 0, my = 0;
@@ -148,7 +154,8 @@ DEPENDENCIES: animations.js (window.Anim.delay, optional: cloud drift timing), h
     const sh = shieldOf(g, o, t, v);
     const front = v.state === "hidden" && !g.map.globe ? frontHidden(g, o, t).map((b) => (b ? 1 : 0)).join("") : "";
     return [front, v.state, v.land ? 1 : 0, v.owner, v.city ? 1 : 0, v.army || 0, v.ship || 0, v.supplied ? 1 : 0, v.terrain, v.building || "", v.ready ? 1 : 0,
-      t.owner, t.supplied ? 1 : 0, starving.has(t.key) ? "s" + starving.get(t.key) : "", sh ? sh.join(":") : "", beachMask, o.viewer || 0].join("|");
+      t.owner, t.supplied ? 1 : 0, starving.has(t.key) ? "s" + starving.get(t.key) : "", sh ? sh.join(":") : "", beachMask, o.viewer || 0,
+      simple || g.map.globe || v.state === "hidden" ? "" : fallers(g, o, t, heightOf(v)).join() + isDeep(g, o, t)].join("|");
   }
 
   // For a cloud hex: are its lower-right and lower-left neighbours cloud too (same height, so they hide its walls)?
@@ -161,20 +168,44 @@ DEPENDENCIES: animations.js (window.Anim.delay, optional: cloud drift timing), h
     return res;
   }
 
+  // Light from the upper left (full graphics): a soft sheen, a bright far edge on land, darker open water away from
+  // shores, and the shadow that a higher hex on the left throws across this one.
+  function neighbourAt(g, t, d) {          // the neighbour in direction 60 * d degrees (0 = right, 3 = left, 4 = upper left, 5 = upper right)
+    const pix = H.toPixel(t, SIZE);
+    return H.neighbours(g.map, t).find((n) => { const q = H.toPixel(n, SIZE); return ((Math.round(Math.atan2(q.y - pix.y, q.x - pix.x) * 180 / Math.PI / 60) % 6) + 6) % 6 === d; });
+  }
+  const isDeep = (g, o, t) => !t.land && H.neighbours(g.map, t).every((n) => o.view(n).state === "hidden" || !n.land);
+  const fallers = (g, o, t, e) => [3, 4].map((d) => { const n = neighbourAt(g, t, d), nv = n && o.view(n); return nv && nv.state !== "hidden" ? Math.max(0, heightOf(nv) - e) : 0; });
+  function shade(grp, g, o, t, v, x, y, s, e) {
+    if (!v.land && isDeep(g, o, t)) el("polygon", { points: top(x, y, s, e), class: "deep" }, grp);
+    el("polygon", { points: top(x, y, s, e), class: v.land ? "sheen" : "sheen-w" }, grp);
+    const c = [0, 1, 2, 3, 4, 5].map((i) => corner(x, y, s, i, e));
+    if (v.land) el("polyline", { points: pts([c[3], c[4], c[5], c[0]]), class: "edgelight" }, grp);
+    fallers(g, o, t, e).forEach((up, i) => {
+      if (up < 4) return;
+      const a = c[3 + i], b = c[4 + i], k = Math.min(0.62, up * 0.035), m = [x, y - e];
+      el("polygon", { points: pts([a, b, [b[0] + (m[0] - b[0]) * k + up * 0.3, b[1] + (m[1] - b[1]) * k], [a[0] + (m[0] - a[0]) * k + up * 0.3, a[1] + (m[1] - a[1]) * k]]), class: "fallshade" }, grp);
+    });
+  }
+
   function hexGroup(g, o, t, v, starving) {
     const { x, y: y0 } = H.toPixel(t, SIZE);
     const y = y0 * TILT, e = heightOf(v), s = SIZE - 1;
     spots.set(t.key, { x, y, e, s });
     const grp = el("g", { class: "hex " + v.state + (v.land ? " land" : " water"), "data-key": t.key });
     const fill = topFill(v), side = sideFill(v);
+    const dim = (c, k) => (v.state === "hidden" ? c : `color-mix(in srgb, ${c} ${k}%, #000)`);   // a wall in shade: a plain darker colour, no filter
     const hidWalls = v.state === "hidden" ? frontHidden(g, o, t) : [false, false];   // cloud in front covers these walls
     if (e > 0 && !(hidWalls[0] && hidWalls[1])) {
       // Two visible side walls (lower right and lower left), shaded darker than the top.
       const c = [0, 1, 2, 3].map((i) => corner(x, y, s, i, e)), b = [0, 1, 2, 3].map((i) => corner(x, y, s, i, 0));
-      if (!hidWalls[0]) el("polygon", { points: pts([c[1], c[2], b[2], b[1]]), class: "side-r", style: "fill:" + side }, grp);
-      if (!hidWalls[1]) el("polygon", { points: pts([c[2], c[3], b[3], b[2]]), class: "side-l", style: "fill:" + side }, grp);
+      if (!hidWalls[0]) el("polygon", { points: pts([c[1], c[2], b[2], b[1]]), class: "side-r", style: "fill:" + dim(side, 74) }, grp);
+      if (!simple && v.state !== "hidden") el("polygon", { points: pts([c[1], c[2], b[2], b[1]]), class: "wallshade" }, grp);
+      if (!hidWalls[1]) el("polygon", { points: pts([c[2], c[3], b[3], b[2]]), class: "side-l", style: "fill:" + dim(side, 55) }, grp);
+      if (!simple && v.state !== "hidden") el("polygon", { points: pts([c[2], c[3], b[3], b[2]]), class: "wallshade" }, grp);
     }
-    el("polygon", { points: top(x, y, s, e), class: "top" + (v.land && v.owner === R.WILD ? " empty" : ""), style: "fill:" + fill }, grp);
+    el("polygon", { points: top(x, y, s, e), class: "top" + (v.land && v.owner === R.WILD ? " empty" : ""), style: "fill:" + (v.land && v.owner === R.WILD ? fill.replace("var(--", "var(--wild-") : fill) }, grp);
+    if (!simple && v.state !== "hidden") shade(grp, g, o, t, v, x, y, s, e);
     if (v.state !== "hidden" && !v.land && R.isSeat(v.owner)) {           // a sea lane: water tinted in its seat's colour
       el("polygon", { points: top(x, y, s, e), class: `lane lane-p${v.owner}` }, grp);
     }
@@ -193,6 +224,7 @@ DEPENDENCIES: animations.js (window.Anim.delay, optional: cloud drift timing), h
   }
 
   function draw(svg, g, o) {
+    if (g.map.globe || simple) { if (window.Scenery) window.Scenery.clear(svg); }
     if (g.map.globe) { cache = null; svg.classList.add("on-globe"); svg.classList.toggle("simple", simple); window.GlobeBoard.draw(svg, g, o, { el, content, corners, heightOf, topFill, sideFill, sigOf, SIZE }); return; }
     if (window.GlobeBoard) window.GlobeBoard.active = false;
     svg.classList.remove("on-globe");
@@ -209,14 +241,17 @@ DEPENDENCIES: animations.js (window.Anim.delay, optional: cloud drift timing), h
         const grp = hexGroup(g, o, t, v, starving), old = cache.groups.get(t.key);
         if (old && old.parentNode) old.parentNode.replaceChild(grp, old); else base0.appendChild(grp);
         cache.sigs.set(t.key, sig); cache.groups.set(t.key, grp);
+        if (window.Motion && !simple) { const now = window.Motion.snap(v); window.Motion.note(svg, g, t, cache.snaps.get(t.key), now, { spot: (k) => spots.get(k), top }); cache.snaps.set(t.key, now); }
       }
+      if (window.Motion && !simple) window.Motion.flush();
+      if (window.Scenery && !simple) window.Scenery.update(svg, g, o.view, { SIZE, TILT, box: mapBox(g) });
       return;
     }
     svg.textContent = "";
     const base = el("g", { id: "base" }, svg);
     el("g", { id: "over" }, svg);
     spots = new Map();
-    cache = { svg, id, sigs: new Map(), groups: new Map() };
+    cache = { svg, id, sigs: new Map(), groups: new Map(), snaps: new Map() };
     // (the corner scoreboards are floating boxes now: seaticons.js)
     // Back rows first, so nearer (lower) hexes overlap the ones behind them.
     const order = g.map.list.slice().sort((a, b) => a.r - b.r || a.q - b.q);
@@ -224,7 +259,9 @@ DEPENDENCIES: animations.js (window.Anim.delay, optional: cloud drift timing), h
       const v = o.view(t), grp = hexGroup(g, o, t, v, starving);
       base.appendChild(grp);
       cache.sigs.set(t.key, sigOf(g, o, t, v, starving)); cache.groups.set(t.key, grp);
+      if (window.Motion) cache.snaps.set(t.key, window.Motion.snap(v));
     }
+    if (window.Scenery && !simple) window.Scenery.update(svg, g, o.view, { SIZE, TILT, box: mapBox(g) });
     // Scenario maps: country names written large and faint across the land, above the hexes (they stay put as the war moves).
     if (g.map.labels && g.map.labels.length) {
       const lg = el("g", { class: "maplabels" }, base);

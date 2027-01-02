@@ -1,0 +1,77 @@
+/* depth.css: Part of index.html. Light, shadow and movement for the flat map in full graphics (board.js, icons.js, motion.js, scenery.js). */
+#board .sheen { fill: url(#dSheen); stroke: none; pointer-events: none; }
+#board .sheen-w { fill: url(#dWater); stroke: none; pointer-events: none; }
+#board .deep { fill: #04181f; opacity: .34; stroke: none; pointer-events: none; }
+#board .wallshade { fill: url(#dWall); stroke: none; pointer-events: none; }
+#board .edgelight { fill: none; stroke: #fff; stroke-opacity: .34; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#board .fallshade { fill: #0a0f18; opacity: .3; stroke: none; pointer-events: none; }
+#board .cast { fill: #0a0f18; opacity: .28; stroke: none; pointer-events: none; }
+#board.simple .cast, #board .icon.faded .cast { display: none; }
+#board .hex polygon.top { stroke: rgba(0,0,0,.28); }
+/* Movement */
+.arriving { visibility: hidden; }
+.mv { pointer-events: none; }
+.mv.held { animation-play-state: paused; }
+.mv-march { animation: mv-march .65s cubic-bezier(.35,.05,.4,1) both; }
+.mv-sail { animation: mv-sail .8s ease-in-out both; }
+.mv-drop { animation: mv-drop .42s cubic-bezier(.3,0,.6,1) both; }
+.mv-lift { animation: mv-lift .38s ease-in both; }
+.mv-build { transform-box: fill-box; transform-origin: 50% 100%; animation: mv-build .5s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes mv-march { 0% { transform: translate(var(--dx), var(--dy)); } 50% { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5 - 24px)); } 88% { transform: translate(0, 0) scale(1); } 94% { transform: translate(0, -4px); } 100% { transform: none; } }
+@keyframes mv-sail { from { transform: translate(var(--dx), var(--dy)); } to { transform: none; } }
+@keyframes mv-drop { 0% { transform: translateY(-30px); opacity: 0; } 60% { transform: none; opacity: 1; } 78% { transform: translateY(-5px); } 100% { transform: none; } }
+@keyframes mv-lift { to { transform: translateY(-26px); opacity: 0; } }
+@keyframes mv-build { from { transform: scale(.7, 0); } to { transform: none; } }
+.claim { stroke: none; pointer-events: none; animation: claim .9s ease-out both; }
+.claim-p1 { fill: var(--p1); } .claim-p2 { fill: var(--p2); } .claim-p3 { fill: var(--p3); } .claim-p4 { fill: var(--p4); }
+@keyframes claim { 0% { opacity: 0; } 25% { opacity: .75; } 100% { opacity: 0; } }
+/* Layers: scenery behind, the map, then moving armies on top. While the view glides, the finished map is slid as one picture. */
+#boardwrap { isolation: isolate; }
+#scenerybox { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
+#scenerybox[hidden] { display: none; }
+#scenery { position: absolute; left: 0; top: 0; width: 1000px; height: 1000px; max-width: none; transform-origin: 0 0; will-change: transform; }
+#movelayer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+#board { transform-origin: 0 0; }
+#boardwrap.gliding * { animation-play-state: paused !important; }   /* everything holds still while zooming or dragging */
+#boardwrap.gliding { overflow: hidden; overflow: clip; }
+#boardwrap.gliding #board { overflow: visible; will-change: transform; }
+/* The small movements run on animations.js's shared beat, not as separate CSS animations */
+#board .flag-wave { transform-box: fill-box; transform-origin: 0% 50%; } #board .sway { transform-box: fill-box; transform-origin: 50% 100%; } #board .bob { transform-box: fill-box; transform-origin: 50% 90%; }
+body.anim #board .flag-wave, body.anim #board .sway, body.anim #board .wave, body.anim #board .cloudpuff, body.anim #board.on-globe .cloudpuff { animation: none !important; }
+#board.simple .flag-wave, #board.simple .sway, #board.simple .bob, #board.simple .wave { transform: none !important; }
+/* Menu > Shadows: off */
+body.no-shadows #board .cast, body.no-shadows #board .fallshade { display: none; }
+/* Side panel hidden (sidebar.js): only its top bar stays, in the page's top right corner */
+#sidestat { display: none; }
+#sidetoggle { padding: 10px 12px; font-size: 15px; font-weight: 700; line-height: 1.4; white-space: nowrap; background: #2c3146; color: var(--text); border: 1px solid #ffd166; border-radius: 6px; }
+@media (max-width: 900px) { #sidetoggle { display: none; } }
+@media (min-width: 901px) {
+  body.no-side #panel { min-width: 0; max-width: none; position: fixed; top: 5px; right: 16px; width: auto; flex: none; padding: 0; margin: 0; z-index: 40; background: none; max-height: none; overflow: visible; }
+  body.no-side #panel > *:not(.topbar) { display: none; }
+  body.no-side .topbar { align-items: center; margin: 0; }
+  body.no-side .topbar #endturn { padding: 8px 14px; font-size: 15px; }
+  body.no-side .menu > summary, body.no-side #sidetoggle { padding: 8px 12px; }
+  body.no-side #sidestat { display: inline; font-weight: 800; font-size: 17px; white-space: pre; }
+}
+
+/* Plain pre-shaded colours in place of a brightness filter on every face (same look, far less work for the browser) */
+:is(#board, #movelayer) .icon .lit, :is(#board, #movelayer) .icon .dark, :is(#board, #movelayer) .icon .snow.dark, #board:not(.on-globe) .hex .side-r, #board:not(.on-globe) .hex .side-l, #board:not(.on-globe) .hex polygon.top.empty { filter: none; }
+:is(#board, #movelayer) .icon .gold.lit { fill: #fff25e; } :is(#board, #movelayer) .icon .gold.dark { fill: #90742d; }
+:is(#board, #movelayer) .icon .stone.lit { fill: #ffffff; } :is(#board, #movelayer) .icon .stone.dark { fill: #8a867c; }
+:is(#board, #movelayer) .icon .ruin.lit { fill: #c2bdaf; } :is(#board, #movelayer) .icon .ruin.dark { fill: #5d5b54; }
+:is(#board, #movelayer) .icon .roof.lit { fill: #e2664a; } :is(#board, #movelayer) .icon .roof.dark { fill: #6d3123; }
+:is(#board, #movelayer) .icon .wood.lit { fill: #ce9b62; } :is(#board, #movelayer) .icon .wood.dark { fill: #634a2f; }
+:is(#board, #movelayer) .icon .barn.lit { fill: #e2664a; } :is(#board, #movelayer) .icon .barn.dark { fill: #6d3123; }
+:is(#board, #movelayer) .icon .rock.lit { fill: #b0b6bf; } :is(#board, #movelayer) .icon .rock.dark { fill: #55585c; }
+:is(#board, #movelayer) .icon .snow.lit { fill: #ffffff; } :is(#board, #movelayer) .icon .snow.dark { fill: #c8cbce; }
+:is(#board, #movelayer) .icon .tree.lit { fill: #3b9850; } :is(#board, #movelayer) .icon .tree.dark { fill: #1c4926; }
+:is(#board, #movelayer) .icon .army-p1.lit { fill: #2d6de2; } :is(#board, #movelayer) .icon .army-p1.dark { fill: #16346d; }
+:is(#board, #movelayer) .icon .army-p2.lit { fill: #dc3424; } :is(#board, #movelayer) .icon .army-p2.dark { fill: #6a1911; }
+:is(#board, #movelayer) .icon .army-p3.lit { fill: #fb8412; } :is(#board, #movelayer) .icon .army-p3.dark { fill: #794008; }
+:is(#board, #movelayer) .icon .army-p4.lit { fill: #8c50e6; } :is(#board, #movelayer) .icon .army-p4.dark { fill: #43266e; }
+#board { --wild-grass: #7ba76c; --wild-hill: #98a173; --wild-forest: #5a8354; --wild-ruins: #959e89; --wild-realm: #c0c490; }
+#board .deep { opacity: 1; fill-opacity: .34; } #board .fallshade { opacity: 1; fill-opacity: .3; } #board .cast { opacity: 1; fill-opacity: .28; }
+#board .surf { opacity: 1; fill-opacity: .55; } #board .hex.memory .surf { opacity: 1; fill-opacity: .35; } #board .hex.memory .beach { opacity: 1; fill-opacity: .7; }
+#board .lane { opacity: 1; fill-opacity: .38; } #board .mist { opacity: 1; fill-opacity: .42; } #board .dying-dim { opacity: 1; fill-opacity: .5; }
+#board .cloudpuff { opacity: 1; fill-opacity: .9; } #board .cloudpuff.hi { opacity: 1; fill-opacity: .85; } #board .farm { opacity: 1; stroke-opacity: .9; } #board .moat { opacity: 1; stroke-opacity: .9; }
+#board .rim-cut { opacity: 1; stroke-opacity: .8; } #board .hex.hidden .side-r, #board .hex.hidden .side-l { opacity: 1; }

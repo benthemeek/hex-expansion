@@ -123,6 +123,7 @@ DEPENDENCIES: animations.js (window.Anim.delay, optional: clock-based timing for
         return;
       }
       el("ellipse", { cx: x, cy: y + 6, rx: 12, ry: 3, class: "shadow" }, g);
+      g = el("g", { class: "bob", style: anim(x * 0.31 + y * 0.17, 3.4) }, g);   // rocks on the water (depth.css)
       el("path", { d: `M${x - 11},${y + 1} H${x + 11} L${x + 7},${y + 6} H${x - 7} Z`, class: "hull" }, g);
       el("path", { d: `M${x},${y + 1} V${y - 15}`, class: "mast" }, g);
       el("path", { d: `M${x + 1},${y - 14} L${x + 9},${y - 2} H${x + 1} Z`, class: "army army-" + o.side + " lit" }, g);
@@ -214,9 +215,13 @@ DEPENDENCIES: animations.js (window.Anim.delay, optional: clock-based timing for
     },
   };
 
+  const CAST = { city: [16, 5.5, 5, 6.5], hill: [14, 4.5, 6, 5.5], forest: [12, 4, 5, 6], barracks: [12, 4.5, 5, 3.5], harbour: [11, 4, 4, 3], tower: [8, 3, 6, 5], ruins: [13, 4.5, 4, 5.5] };
   function draw(kind, parent, x, y, o = {}) {
     const g = el("g", { class: "icon icon-" + kind + (o.faded ? " faded" : ""),
       transform: `translate(${x} ${y}) scale(${SCALE}) translate(${-x} ${-y})` }, parent);
+    // A soft shadow on the ground, falling to the lower right (full graphics; depth.css): [width, depth, across, down].
+    const sh = !window.SIMPLE_GFX && CAST[kind];
+    if (sh) el("ellipse", { class: "cast", cx: x + sh[2], cy: y + sh[3], rx: sh[0], ry: sh[1], transform: `rotate(14 ${x + sh[2]} ${y + sh[3]})` }, g);
     DRAW[kind](g, x, y, o);
     return g;
   }
