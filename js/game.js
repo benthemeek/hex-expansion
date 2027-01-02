@@ -94,6 +94,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     // Big turn counter at the top: "TURN 12 / 75", framed in the colour of the side to move; red in the last 5 turns.
     const tc = $("turncount");
     $("tcnum").textContent = g.turn; gameClock();
+    if (window.Tutorial) window.Tutorial.render(g);
     if (window.SeatIcons) window.SeatIcons.render(g, { stats: statsOf, who: (p) => (online && online.names[p] ? esc(online.names[p]) : isHuman(p) ? "human" : window.AIStyles.label(g, p)) });
     $("tcof").textContent = g.turnLimit ? `/ ${g.turnLimit}` : "";
     tc.className = "turncount" + (g.winner ? "" : ` p${g.current}`) + (g.turnLimit && g.turnLimit - g.turn < 5 ? " late" : "");
@@ -296,7 +297,7 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     sfx("yourturn");                                 // a trumpet call: a person's turn begins
     if (humans().length > 1 && lastHuman && lastHuman !== g.current) {
       yourTurn(g.current, `${R.NAMES[g.current]}: pass the screen, then click OK to start.`);
-    } else if (turnReport) yourTurn(g.current, `${R.NAMES[g.current]}: turn ${g.turn}.`);
+    } else if (turnReport && !(g.tutorial && g.turn === 1)) yourTurn(g.current, `${R.NAMES[g.current]}: turn ${g.turn}.`);
     lastHuman = g.current;
     draw();
     startClock();
@@ -355,17 +356,24 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
     run++;
     const Z = R.SIZES[size] || R.SIZES.medium;
     const sp = window.AIStyles.split(seats);       // setup values -> human / computer / off seats + computer styles
-    g = R.newGame(seed, { size, shape, layout: vis.layout, scenario: vis.scenario, custom: vis.custom || null, rules: vis.rules || null, fogOff: !!vis.fogOff, fov: !!vis.fov, seats: sp.seats, turnLimit: limit === undefined || isNaN(limit) ? (vis.scenario ? 0 : Z.turns) : limit });   // a scenario brings its own turn limit
-    g.styles = sp.styles;
+    g = R.newGame(seed, { size, shape, layout: vis.layout, scenario: vis.scenario, custom: vis.custom || null, rules: vis.rules || null, fogOff: !!vis.fogOff, fov: !!vis.fov, startCities: vis.startCities || null, seats: sp.seats, turnLimit: limit === undefined || isNaN(limit) ? (vis.scenario ? 0 : Z.turns) : limit });   // a scenario brings its own turn limit
+    g.styles = sp.styles; g.tutorial = !!vis.tutorial;
     hover = null; tapped = null; busy = false; buildMode = null; curtain = false; lastHuman = 0; lastDice = null; fell = [];
     bannerShown = false; $("winbanner").hidden = true;
     $("cover").hidden = true;
     const code = [1, 2, 3, 4].map((p) => LETTER[seatValue(p)] || "-").join("");
-    try { history.replaceState(null, "", `?seed=${seed}&size=${g.size}&seats=${code}&limit=${g.turnLimit}` + (g.shape === "globe" ? "&shape=globe" : "") + (g.layout === "random" ? "&layout=random" : "") + (g.scenario ? `&scenario=${g.scenario}` : "") + (g.custom && window.MapOptions ? `&map=${window.MapOptions.code(g.custom)}` : "") + (g.rules && window.GameOptions ? `&rules=${window.GameOptions.code(g.rules)}` : "") + (g.fogOff ? "&fog=off" : "") + (g.fov ? "" : "&fov=off") + (turnSecs ? `&timer=${turnSecs}` : "") + (menuUI ? "" : "&menu=0")); } catch (_) { /* a page that may not change its address: play on */ }
+    try { history.replaceState(null, "", `?seed=${seed}&size=${g.size}&seats=${code}&limit=${g.turnLimit}` + (g.shape === "globe" ? "&shape=globe" : "") + (g.layout === "random" ? "&layout=random" : "") + (g.scenario ? `&scenario=${g.scenario}` : "") + (g.custom && window.MapOptions ? `&map=${window.MapOptions.code(g.custom)}` : "") + (g.rules && window.GameOptions ? `&rules=${window.GameOptions.code(g.rules)}` : "") + (g.fogOff ? "&fog=off" : "") + (g.fov ? "" : "&fov=off") + (turnSecs ? `&timer=${turnSecs}` : "") + (menuUI ? "" : "&menu=0") + (g.tutorial ? "&tutorial=1" : "")); } catch (_) { /* a page that may not change its address: play on */ }
     Camera.resetFingers(); Camera.setWorld(Board.worldBox(g)); globeSpin();
     if (window.ScenarioInfo) window.ScenarioInfo.howto(g.scenario);
     if (window.Music && !$("setup").open) window.Music.play("game");   // music.js: Restart this map etc. (the New game screen switches itself when it closes)
     next();
+  }
+
+  // The tutorial game (tutorial.js): a fixed small map, two Easy computers, a message for the first round.
+  function startTutorial() {
+    const T = window.Tutorial.GAME;
+    $("menu").open = false; turnReport = true; if ($("setup").open) $("setup").close();
+    newGame(T.seed, T.size, T.seats, 0, undefined, T.shape, T.options);
   }
 
   // ---------- Online games: the server is the referee; we draw what it sends and send it our clicks. ----------
@@ -399,12 +407,12 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
       const myTurn = online.started && g.current === online.me && !g.winner;
       if (myTurn && !myTurnBefore) {
         sfx("yourturn");
-        document.title = "▶ Your turn: Hex Expansion";
+        document.title = "▶ Your turn: Hex Conqueror";
         const by = online.names && online.names[p] ? ` (${online.names[p]})` : "";
         yourTurn(p, `You play ${R.NAMES[p]}${by}. Turn ${g.turn}.`);
       }
       if (!myTurn && curtain) { curtain = false; $("cover").hidden = true; }   // e.g. your time ran out before you clicked OK
-      if (!myTurn) document.title = "Hex Expansion";
+      if (!myTurn) document.title = "Hex Conqueror";
       deadline = myTurn && view.timeLeft ? Date.now() + view.timeLeft * 1000 : 0;
       tick();
       return true;
@@ -414,12 +422,12 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   // Setup screen: fill it from the current game, start a new one from it.
   function openSetup(watch) {
     if (window.Music) window.Music.play("menu");   // music.js: "Battle Theme A" on the New game screen
-    // New game always starts from the same choice: a Small usual map (Custom map unticked), you against one Explorer.
+    // New game always starts from the same choice: a Small flat usual map (Custom map unticked), you against two Easy computers (Turtle).
     $("setsize").value = "small"; $("setshape").value = "flat"; $("setlayout").value = "mirror"; $("setscenario").value = "";
-    const START = { 1: "human", 2: "explorer", 3: "off", 4: "off" };
+    const START = { 1: "human", 2: "turtle", 3: "turtle", 4: "off" };
     for (const p of [1, 2, 3, 4]) $("seat" + p).value = START[p];
     if (g) {
-      $("setfog").value = g.fogOff ? "off" : "on"; $("setfov").value = g.fov ? "on" : "off";
+      $("setfog").value = g.fogOff && !g.tutorial ? "off" : "on"; $("setfov").value = g.fov || g.tutorial ? "on" : "off";   // as in the last game; the tutorial's open map is never carried over
       $("settimer").value = String(turnSecs);
       $("setlimit").value = g.turnLimit === R.SIZES[g.size].turns ? "auto" : [...$("setlimit").options].some((o) => o.value === String(g.turnLimit)) ? String(g.turnLimit) : "auto";
       if (watch) for (const p of [1, 2, 3, 4]) $("seat" + p).value = g.seats[p] === "off" ? "off" : g.seats[p] === "human" ? "balanced" : seatValue(p);
@@ -437,10 +445,9 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   const scenarioAbout = () => { if (window.ScenarioInfo) window.ScenarioInfo.setup($("setscenario").value); };
   $("setscenario").addEventListener("change", scenarioAbout);
   // Menu: switch simple graphics on or off for this device, and redraw.
-  const simpleLabel = () => {                        // the Menu button and the button beside 3D stay in step
+  const simpleLabel = () => {                        // the Menu button; the View buttons on the map are in view3d.js
     const on = Board.isSimple();
     $("simplegfx").querySelector(".lbl").textContent = `Simple graphics: ${on ? "on" : "off"}`; $("simplegfx").classList.toggle("off", !on);
-    $("simpleq").textContent = on ? "Full" : "Simple"; $("simpleq").title = on ? "Back to full graphics" : "Simple graphics: flat and faster, for slow devices";   // like the 3D button: says what you would switch to
   };
   simpleLabel();
   const pinchLabel = () => { $("pinchzoom").querySelector(".lbl").textContent = `Pinch zoom: ${Camera.pinchOn() ? "on" : "off"}`; $("pinchzoom").classList.toggle("off", !Camera.pinchOn()); };
@@ -475,7 +482,6 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   $("creditsclose").addEventListener("click", () => $("credits").close());
   const flipSimple = () => { Board.setSimple(!Board.isSimple()); simpleLabel(); if (g) draw(); };
   $("simplegfx").addEventListener("click", () => { flipSimple(); $("menu").open = false; });
-  $("simpleq").addEventListener("click", (e) => { e.stopPropagation(); flipSimple(); });
   $("setupform").addEventListener("submit", (e) => {
     e.preventDefault();
     const seats = {};
@@ -498,7 +504,8 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   document.addEventListener("click", (e) => { if (!e.target.closest("#menu")) $("menu").open = false; });
   Extras.surrender($("surrender"), { state: () => ({ g, online, mine: canAct() }), done: () => { deadline = 0; draw(); } });
   $("newgame").addEventListener("click", () => openSetup(false));
-  $("replay").addEventListener("click", () => newGame(g.seed, g.size, Object.fromEntries([1, 2, 3, 4].map((p) => [p, seatValue(p)])), turnSecs, g.turnLimit, g.shape, { fogOff: g.fogOff, fov: g.fov, layout: g.layout, scenario: g.scenario, custom: g.custom }));
+  for (const id of ["tutorial", "settutorial"]) $(id).addEventListener("click", startTutorial);
+  $("replay").addEventListener("click", () => g.tutorial ? startTutorial() : newGame(g.seed, g.size, Object.fromEntries([1, 2, 3, 4].map((p) => [p, seatValue(p)])), turnSecs, g.turnLimit, g.shape, { fogOff: g.fogOff, fov: g.fov, layout: g.layout, scenario: g.scenario, custom: g.custom }));
   $("watch").addEventListener("click", () => openSetup(true));
   $("wbnew").addEventListener("click", () => { $("winbanner").hidden = true; if (online) location.href = "lobby.html"; else openSetup(false); });
   $("wbmap").addEventListener("click", () => { $("winbanner").hidden = true; });
@@ -533,10 +540,11 @@ DEPENDENCIES: fog.js, buildings.js, rules.js, ai.js, board.js, camera.js, minima
   const code = (params.get("seats") || "hc--").padEnd(4, "-");
   const seats = {};
   [1, 2, 3, 4].forEach((p, i) => { seats[p] = FROM[code[i]] || "off"; });
-  const fresh = ![...params.keys()].some((k) => k !== "menu");   // ?menu=1 alone still counts as a plain visit                  // a plain visit (no map in the address): small map, Red = Expert, New game screen first
-  if (fresh) seats[2] = "expert";
+  const fresh = ![...params.keys()].some((k) => k !== "menu");   // ?menu=1 alone still counts as a plain visit                  // a plain visit (no map in the address): small map against two Easy computers, New game screen first
+  if (fresh) { seats[2] = "turtle"; seats[3] = "turtle"; }
   if (params.get("watch") === "1") { seats[1] = "balanced"; seats[2] = "balanced"; }
   if (/^[a-f0-9]{10}$/.test(params.get("online") || "")) startOnline(params.get("online"));
+  else if (params.get("tutorial") === "1") startTutorial();
   else newGame(parseInt(params.get("seed"), 10), params.get("size") || (fresh ? "small" : "medium"), seats, parseInt(params.get("timer"), 10), parseInt(params.get("limit"), 10), params.get("shape") || "flat",
     { fogOff: params.get("fog") === "off", fov: params.get("fov") !== "off", layout: params.get("layout") === "random" ? "random" : "mirror", scenario: params.get("scenario") || "", custom: window.MapOptions ? window.MapOptions.parse(params.get("map")) : null, rules: window.GameOptions ? window.GameOptions.parse(params.get("rules")) : null });   // field of view is on unless the address says fov=off
   if ((params.get("setup") === "1" || fresh) && !params.get("online")) openSetup(false);   // from the lobby's Single player button: pick seats, size and styles first

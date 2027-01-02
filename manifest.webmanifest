@@ -1,6 +1,6 @@
 {
-  "name": "Hex Expansion",
-  "short_name": "Hex Expansion",
+  "name": "Hex Conqueror",
+  "short_name": "Hex Conqueror",
   "description": "A turn-based hex strategy game: grow your land, hold your cities, roll the dice.",
   "start_url": "./",
   "scope": "./",

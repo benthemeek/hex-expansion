@@ -22,7 +22,7 @@ DEPENDENCIES: geo-world.js (window.GEO_WORLD), loaded first.
     id: "world",
     name: "World Conquest",
     about: "The whole world on a Large globe, drawn from the real coastlines as closely as the hexes allow (land smaller than a hex, like Panama or the smaller islands, gets a whole hex so it stays joined). Blue North America (Yellowknife), Red South America (Manaus), Orange China (Beijing) and Purple Africa (Kinshasa) each start with three cities on their own continent, with the same room to grow and at least 12 hexes from any other capital; every other region and its city is the wild, there to be won. Not balance-tested.",
-    history: "Not a real war: a world-conquest map made for Hex Expansion. The regions are real places with real cities, but grouped the game's own way. Drag the globe to turn it.",
+    history: "Not a real war: a world-conquest map made for Hex Conqueror. The regions are real places with real cities, but grouped the game's own way. Drag the globe to turn it.",
     sides: { 1: "North America", 2: "South America", 3: "China", 4: "Africa", 5: "the free lands" },
     globe: 10,
     turns: 120,

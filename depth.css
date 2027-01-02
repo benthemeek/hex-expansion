@@ -85,7 +85,7 @@ body.in3d #view3d { display: block; touch-action: none; cursor: grab; outline-of
 body.in3d #marks3d { display: block; pointer-events: none; overflow: hidden; }
 body.in3d #board, body.in3d #movelayer, body.in3d #scenerybox { visibility: hidden; }
 body.in3d #board * , body.in3d #movelayer * { visibility: hidden !important; animation: none !important; }
-body.in3d #zoom { z-index: 2; } #view3dq { font-weight: 800; color: var(--gold); }
+body.in3d #zoom { z-index: 2; }
 #tip3d { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; max-width: 94%; padding: 7px 16px; border-radius: 999px; background: rgba(15, 20, 28, .88); color: #e8edf3; font-size: 14px; pointer-events: none; text-align: center; }
 #tip3d[hidden] { display: none; }
 body.in3d.ball3d #view3d { background: radial-gradient(circle at 50% 45%, #1b2c4d, #0a0f1d 70%); }
@@ -109,3 +109,31 @@ body.in3d.ball3d #view3d { background: radial-gradient(circle at 50% 45%, #1b2c4
 /* Narrow phones: the side icons are in the turn bar at the top already; without them End turn fits on the screen */
 @media (max-width: 480px) { .dock-seats { display: none; } .dock-seats + .dock-end { margin-left: auto; } }
 @media (min-width: 1201px) { .cornerbox .sc-ready { margin-left: 12px; } .cornerbox .sc-row { white-space: nowrap; } }
+/* View: 3D / Classic / Simple (view3d.js): one joined row, the one in use lit gold */
+#viewpick { display: inline-flex; align-items: center; margin-left: 8px; padding-left: 8px; background: rgba(16, 19, 28, .8); border-radius: 8px; }
+#viewpick .vp-label { margin-right: 6px; font-weight: 700; font-size: 14px; color: #c9ced8; }
+#zoom #viewpick button { border-radius: 0; margin: 0; opacity: 1; } #zoom #viewpick button + button { border-left: none; }
+#zoom #viewpick button:first-of-type { border-radius: 7px 0 0 7px; } #zoom #viewpick button:last-of-type { border-radius: 0 7px 7px 0; }
+#zoom #viewpick button.now { background: var(--gold); color: #1a1d28; font-weight: 800; }
+#zoom #viewpick button.wait { opacity: .6; }
+@media (max-width: 480px) { #zoom { left: 4px; gap: 3px; } #zoom button { padding: 3px 8px; } #viewpick { margin-left: 2px; padding-left: 6px; } #viewpick .vp-label { margin-right: 4px; font-size: 13px; } }
+/* Map options: pictures with a tick box under each (mappicker.js) */
+.picks { display: flex; gap: 8px; width: 100%; margin: 4px 0; }
+.pick { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; padding: 6px 4px 8px; border: 2px solid #3c4260; border-radius: 10px; background: #181c29; text-align: center; cursor: pointer; }
+.pick:hover { border-color: #6b7396; } .pick:has(input:checked) { border-color: var(--gold); background: #262a3a; } .pick:has(input:focus-visible) { outline: 2px solid #fff; }
+.pick svg { width: 100%; max-width: 96px; height: auto; } .pick-name { font-weight: 700; font-size: 14px; line-height: 1.2; } .pick-note { margin: 0; font-size: 12px; }
+#pick-shape { justify-content: center; } #pick-shape .pick { flex: 0 1 140px; }
+.pick input { appearance: none; width: 20px; height: 20px; margin: auto 0 0; border: 2px solid #8b93b3; border-radius: 4px; background: #10131c; cursor: pointer; display: grid; place-items: center; }
+.pick input:checked { background: var(--gold); border-color: var(--gold); } .pick input:checked::after { content: "✓"; color: #1a1d28; font-weight: 900; font-size: 16px; line-height: 1; }
+.picks.off { opacity: .4; pointer-events: none; }
+@media (max-width: 480px) { table.seats, table.seats td:last-child { width: 100%; } table.seats select { width: 100%; min-width: 0; max-width: 46vw; } }   /* New game on phones: the players fit without scrolling sideways */
+/* Tutorial (tutorial.js): the button on the New game screen, and the three boxes the player closes to begin */
+.tutorbtn { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; margin: 8px 0; padding: 10px; border: 2px solid var(--gold); border-radius: 10px; font-size: 17px; }
+.tutorbtn b { color: var(--gold); } .tutorbtn span { font-size: 13px; opacity: .85; }
+.tutorbox { position: fixed; inset: 0; z-index: 60; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 16px; padding: 16px; background: rgba(8, 11, 20, .6); overflow-y: auto; }
+.tutorbox[hidden], .tutorcard[hidden] { display: none; }
+.tutorhead { flex: 0 0 100%; text-align: center; color: var(--gold); font-size: 22px; font-weight: 800; text-shadow: 0 2px 8px #000; }
+.tutorcard { position: relative; box-sizing: border-box; width: 290px; padding: 16px 18px 18px; border: 2px solid var(--gold); border-radius: 12px; background: #171b28; box-shadow: 0 8px 28px rgba(0, 0, 0, .55); }
+.tutorcard b { display: block; padding-right: 40px; color: var(--gold); font-size: 18px; } .tutorcard p { margin: 8px 0 0; font-size: 16px; line-height: 1.4; }
+.tutor-x { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; padding: 0; border-radius: 8px; font-size: 18px; }
+@media (max-width: 700px) { .tutorbox { gap: 10px; } .tutorcard { width: 100%; padding: 12px 14px 14px; } .tutorcard p { font-size: 15px; } }

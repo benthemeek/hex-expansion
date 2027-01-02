@@ -2,7 +2,7 @@
 MODULE: rules.js
 ROLE: Library (used by ai.js and game.js on index.html)
 PURPOSE: The game rules, with no drawing: new game for 2-4 seats plus the wild (a fifth side that never moves but owns all unclaimed land and the wild cities, and feeds its land through its cities like a player), supply lines (by land from your cities; sea lanes from your coastal cities and working harbours; land next to your supplied ship is supplied by it), income (cities, the gold capital worth more, farms, fort ruins; land earns nothing), new armies each turn (1 per city + land + barracks; unused ones and unspent resources are kept, no limits), taking a hex using up one of your armies beside it, landmarks, what a click on a hex would do (place, pick up, attack with dice, land across water, hit a city, build, place a ship on water, sink an enemy ship, or bomb an enemy hex clear of armies, ships and buildings), doing it, starving landings, cut-off land going to whoever cut it off, starving wild land, routing the defenders of a captured city, handing enclosed open land to whoever surrounds it, knocking out sides with no cities, and spotting the winner (last side standing, or at the turn limit the most cities, then the most land).
-INPUT: Rules.newGame(seed, {size: "small"|"medium"|"large", shape: "flat"|"globe" (default flat), fogOff: true (whole map known), fov: true (field of view), seats: {1..4: "human"|"computer"|"off"}, turnLimit: turns (0 = none)}); Rules.option(game, player, tile, [building kind or "bomb"]); Rules.act(game, player, tile, [building kind or "bomb"]); Rules.endTurn(game); Rules.stats(game, player); Rules.winChance(attack, defence).
+INPUT: Rules.newGame(seed, {size: "small"|"medium"|"large"|"giant" (a big flat square), shape: "flat"|"globe" (default flat), fogOff: true (whole map known), fov: true (field of view), seats: {1..4: "human"|"computer"|"off"}, startCities: {seat: n} (that side starts with only n home cities), turnLimit: turns (0 = none)}); Rules.option(game, player, tile, [building kind or "bomb"]); Rules.act(game, player, tile, [building kind or "bomb"]); Rules.endTurn(game); Rules.stats(game, player); Rules.winChance(attack, defence).
 OUTPUT: window.Rules = {SETTINGS, ECON (usual cap / resources / armies per city, building and land), econ(g) (this game's numbers: g.rules over ECON), SIZES, NAMES, WILD, isSeat, newGame, updateSupply, stats, attackInfo, winChance, odds (chance to win one roll against a hex or city), cityNeed (a city's defence dice), starvingTo, option, act, endTurn, inner (helpers shared with turns.js)}. A game is {seed, size, seats, turnLimit, (players[seat].supply: armies left to place or spend this turn), order: [seat ids in turn order], out: {seat: true}, map, turn, current, winner (0 none, a seat, or -1 no winner), players: {seat: {bank, gained}}, log: [text], fog, lastRoll ({key, win, a: [attacker dice, highest first], d: [defender dice], pairs: [true when the attacker won that pair], by, vs, city, fell: [{key, p}] armies lost on both sides}, for the action just done), lastBomb ({key, p, army} of the last hex bombed)}. winChance and fightOdds are passed through from dice.js.
 DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window.Buildings), ships.js (window.Ships: armies on water), turns.js (window.Turns: turn start, turn end, turn limit) and dice.js (window.Dice: the dice of a fight and their odds), loaded first.
 
@@ -41,6 +41,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     small: { name: "Small", radius: 9, globe: 5, cities: 3, wild: 2, turns: 50 },        // turns = the usual turn limit
     medium: { name: "Medium", radius: 13, globe: 7, cities: 3, wild: 3, turns: 75 },    // cities = home cities per side (3 on every size)    // globe = ball size on the Globe shape
     large: { name: "Large", radius: 18, globe: 10, cities: 3, wild: 5, turns: 100 },    // (252 / 492 / 1002 tiles)
+    giant: { name: "Gigantic square", wide: [20, 19], radius: 20, globe: 0, cities: 3, wild: 8, turns: 125 },   // flat only: a block 41 hexes wide and 39 rows tall
   };
   const NAMES = { 0: "No-man's land", 1: "Blue", 2: "Red", 3: "Orange", 4: "Purple", 5: "the wild" };
   const NAMES0 = Object.assign({}, NAMES);        // the usual names; a historical scenario renames the sides (France, Britain, ...)
@@ -54,12 +55,13 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     const seats = Object.assign({ 1: "human", 2: "computer", 3: "off", 4: "off" }, opts.seats);
     let order = [1, 2, 3, 4].filter((p) => seats[p] && seats[p] !== "off");
     if (order.length < 2) { order = [1, 2]; seats[1] = seats[1] === "off" ? "computer" : seats[1]; seats[2] = seats[2] === "off" ? "computer" : seats[2]; }
-    const shape = opts.shape === "globe" ? "globe" : "flat";
+    const shape = opts.shape === "globe" && (sc || Z.globe) ? "globe" : "flat";
     const layout = opts.layout === "random" && shape === "flat" ? "random" : "mirror";   // flat maps: mirrored quarters, or random quarters
     const map = sc ? window.Scenarios.makeMap(sc.id)
-      : H.makeMap(seed, { radius: Z.radius, globe: shape === "globe" ? Z.globe : 0, seats: order, layout, custom: opts.custom || null,
+      : H.makeMap(seed, { radius: Z.radius, wide: Z.wide, globe: shape === "globe" ? Z.globe : 0, seats: order, layout, custom: opts.custom || null,
           cities: opts.custom && opts.custom.homes ? opts.custom.homes : Z.cities,                 // a custom map can change the home cities per side
           wild: opts.custom && opts.custom.wild != null ? opts.custom.wild : Z.wild });             // and the wild cities per quarter
+    if (opts.startCities) for (const p of order) if (opts.startCities[p]) fewerCities(map, p, opts.startCities[p]);   // the tutorial: computers start with fewer cities
     // Seats that are off leave their cities to the wild; all unclaimed land is the wild's.
     for (const t of map.list) if (t.land && (!t.owner || !order.includes(t.owner))) t.owner = WILD;
     const g = { seed, size, shape, layout, custom: sc ? null : opts.custom || null, scenario: sc ? sc.id : "", rules: sc ? null : opts.rules || null, fogOff: !!opts.fogOff, fov: !!opts.fov, seats, order, out: {}, map, turn: 1, current: order[0], winner: 0, log: [], players: {}, lastRoll: null,
@@ -74,6 +76,13 @@ DEPENDENCIES: hexgrid.js (window.Hex), fog.js (window.Fog), buildings.js (window
     Fog.reset(g);
     startTurn(g, order[0]);
     return g;
+  }
+
+  // Leave a side only its first n home cities (the capital is always kept): the others become plain land, and the land that only they held goes to the wild.
+  function fewerCities(map, p, n) {
+    const mine = map.list.filter((t) => t.city && t.owner === p).sort((a, b) => (b.home ? 1 : 0) - (a.home ? 1 : 0)), keep = mine.slice(0, n), lost = mine.slice(n);
+    for (const c of lost) c.city = false;
+    if (lost.length) for (const t of map.list) if (t.owner === p && !keep.some((c) => H.distance(c, t) <= 1) && !(keep.length > 1 && keep.every((c) => H.distance(c, t) <= 2))) { t.owner = 0; if (t.building) { t.building = null; t.ready = false; } }
   }
 
   // A hex is supplied when it joins one of its owner's cities through the owner's own land (the wild too).

@@ -1,7 +1,7 @@
 /*
 MODULE: net.js
 ROLE: Library (used by game.js and lobby.js)
-PURPOSE: Talks to the Hex Expansion server for online games: asks who you are, lists and makes games, sends your clicks and End turn, and keeps waiting for news of a game (the server answers as soon as anything changes, or after 25 seconds). Turns the game copy the server sends (only what your side can see) back into the shape the drawing code expects. On this machine only, ?as=name in the address lets one computer pretend to be another player, to test two seats in two browser tabs.
+PURPOSE: Talks to the Hex Conqueror server for online games: asks who you are, lists and makes games, sends your clicks and End turn, and keeps waiting for news of a game (the server answers as soon as anything changes, or after 25 seconds). Turns the game copy the server sends (only what your side can see) back into the shape the drawing code expects. On this machine only, ?as=name in the address lets one computer pretend to be another player, to test two seats in two browser tabs.
 INPUT: Net.get(path); Net.post(path, body); Net.follow(game id, onView(view)); Net.rebuild(snapshot) -> game.
 OUTPUT: window.Net = {get, post, follow, rebuild, as}. Requests carry X-Hex: 1 (and X-Hex-As when testing).
 DEPENDENCIES: none (the browser's fetch).

@@ -38,7 +38,7 @@ DEPENDENCIES: game.js (loaded first: fills #setscenario, resets the fields when 
     $("scenpick").hidden = !on;
     const none = [...sel.options].find((o) => !o.value);
     if (none) none.hidden = on;                      // "None" is the unticked box, not a choice in the list
-    // A scenario brings its own map: Size and Type are set by it.
+    // A scenario brings its own map: size and shape are set by it (their pictures: mappicker.js).
     for (const el of $("mapbasic").querySelectorAll("select")) el.disabled = !!id;
     $("mapsimple").disabled = !!id;
   }

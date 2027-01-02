@@ -16,7 +16,7 @@ DEPENDENCIES: hexgrid.js (window.Hex), loaded first.
   const NEAR_SIGHT = 1;   // field of view on: your land sees only this far past its edge...
   const ARMY_SIGHT = 2;   // ...and your armies and ships this far
   // Game options: g.fogOff = the whole map is known from the start (land, owners, cities, buildings; armies only
-  // where you can see); g.fov = field of view (you see only near your land and units, so towers matter more).
+  // where you can see); g.fov = field of view (you see only near your land and armies, so towers matter more).
   // Both off = the usual fog. Fog off and field of view off = everything visible all the time.
 
   function reset(g) {

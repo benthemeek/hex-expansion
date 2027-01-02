@@ -25,17 +25,15 @@ DEPENDENCIES: hexgrid.js (window.Hex: key, neighbours, distance, rng).
   }
 
   function build(rand, opts) {
-    const R = opts.radius, pick = (arr) => arr[Math.floor(rand() * arr.length)];
+    const area = H.area(opts), R = area.radius, pick = (arr) => arr[Math.floor(rand() * arr.length)];
     const tiles = new Map(), list = [];
-    for (let q = -R; q <= R; q++) {
-      for (let r = Math.max(-R, -q - R); r <= Math.min(R, -q + R); r++) {
-        const t = { q, r, key: H.key(q, r), land: true, terrain: "plain", owner: 0, city: false, army: 0,
-          cut: 0, supplied: false, hits: 0, fresh: 0, body: -1, shore: [], building: null, ready: false, home: false };
-        tiles.set(t.key, t);
-        list.push(t);
-      }
+    for (const [q, r] of area.spots) {
+      const t = { q, r, key: H.key(q, r), land: true, terrain: "plain", owner: 0, city: false, army: 0,
+        cut: 0, supplied: false, hits: 0, fresh: 0, body: -1, shore: [], building: null, ready: false, home: false };
+      tiles.set(t.key, t);
+      list.push(t);
     }
-    const map = { radius: R, tiles, list, kind: "Random quarters" };
+    const map = { radius: R, rect: !!opts.wide, tiles, list, kind: "Random quarters" };
     const nb = (t) => H.neighbours(map, t);
     const xOf = (t) => t.q + t.r / 2;
     // Quarter of a hex, numbered so seat i+1 starts in quarter i (-1 = on a line through the centre).
@@ -52,13 +50,14 @@ DEPENDENCIES: hexgrid.js (window.Hex: key, neighbours, distance, rng).
     const hillHexes = Math.round(size * (C.hills != null ? C.hills : 0.04 + rand() * 0.03));
     const forestHexes = Math.round(size * (C.forests != null ? C.forests : 0.05 + rand() * 0.04));
 
+    const near2 = (t) => { const out = []; for (let a = -2; a <= 2; a++) for (let b = Math.max(-2, -a - 2); b <= Math.min(2, 2 - a); b++) { const x = tiles.get(H.key(t.q + a, t.r + b)); if (x) out.push(x); } return out; };   // all hexes up to 2 steps away
     // Islands: a small piece of land in open water, with a wild city on it (one per quarter, or none).
     const islandCities = [];
     const styled = window.WaterStyles && C.waterStyle && C.waterStyle !== "mixed";
     if (styled) map.kind = { lakes: "Random quarters, lakes", rivers: "Random quarters, rivers", seas: "Random quarters, seas and islands" }[C.waterStyle];
     if (island && !styled) {
       for (const part of Q) {
-        const spots = part.filter((t) => list.every((x) => H.distance(x, t) > 2 || x.quarter === t.quarter) && H.distance(t, { q: 0, r: 0 }) <= R - 3);
+        const spots = part.filter((t) => near2(t).every((x) => x.quarter === t.quarter) && area.edge(t) >= 3);
         if (!spots.length) return null;
         const c = pick(spots);
         for (const t of list) if (H.distance(t, c) <= 2) t.land = false;
@@ -70,11 +69,11 @@ DEPENDENCIES: hexgrid.js (window.Hex: key, neighbours, distance, rng).
     // A water style (waterstyles.js): each quarter shaped on its own, to the same amount of water.
     if (styled) Q.forEach((part, qi) => window.WaterStyles.shape(C.waterStyle, {
       list, rand, nb, zone: (t) => t.quarter === qi, keep: (t) => keep.has(t.key), set: (t, v) => { t.land = v; },
-      edgeDist: (t) => R - H.distance(t, { q: 0, r: 0 }), ringWidth: R >= 18 ? 2 : 1,
+      edgeDist: area.edge, ringWidth: R >= 18 ? 2 : 1,
       target: Math.round(size * (C.water != null ? C.water : window.WaterStyles.share(C.waterStyle))),
-      riverEnds: () => { const s = part.filter((t) => R - H.distance(t, { q: 0, r: 0 }) <= 1); return s.length ? [pick(s), (t) => H.distance(t, { q: 0, r: 0 })] : null; },
+      riverEnds: () => { const s = part.filter((t) => area.edge(t) <= 1); return s.length ? [pick(s), (t) => H.distance(t, { q: 0, r: 0 })] : null; },
       wipe: (t) => t.quarter === qi || t.quarter === -1, homeShare: 0.85,
-      homeSeeds: () => { const s = part.filter((t) => R - H.distance(t, { q: 0, r: 0 }) >= 3 && H.distance(t, { q: 0, r: 0 }) >= 3); return s.length ? [pick(s)] : []; },
+      homeSeeds: () => { const s = part.filter((t) => area.edge(t) >= 3 && H.distance(t, { q: 0, r: 0 }) >= 3); return s.length ? [pick(s)] : []; },
     }));
     // Lakes: blobs grown inside each quarter until it has its share of water.
     for (const part of styled ? [] : Q) {

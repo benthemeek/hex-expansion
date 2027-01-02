@@ -2,7 +2,7 @@
 MODULE: view3d.js
 ROLE: Part (of index.html)
 PURPOSE: The "3D" map view: shows the same game as real 3D pieces you can turn, tilt and zoom. The flat map is still kept up to date underneath (hidden), so clicks, the hex menu, shields, dice and costs are the same ones, and you can switch at any time. Flat maps and globes (ball3d.js); Simple graphics uses the classic view.
-INPUT: Every Board.draw / overlay / spent / fx / setSimple call (wrapped here); Motion.watch (moves to show); mouse, touch and wheel on the 3D picture (flat maps: drag = move, right drag or two fingers = turn; globes: drag = turn the world; wheel or pinch = zoom); the buttons #view3dbtn (Menu) and #view3dq (beside Fit).
+INPUT: Every Board.draw / overlay / spent / fx / setSimple call (wrapped here); Motion.watch (moves to show); mouse, touch and wheel on the 3D picture (flat maps: drag = move, right drag or two fingers = turn; globes: drag = turn the world; wheel or pinch = zoom); the buttons #view3dbtn (Menu) and #viewpick (View: 3D, Classic, Simple, beside Fit).
 OUTPUT: <canvas id="view3d"> and <svg id="marks3d"> in #boardwrap; "in3d" on <body>; localStorage "mapView" ("3d" / "classic"); window.View3D = {on(), rect(key) -> where a hex is on screen, stats()}. While on, Camera's view, centerOn, panPx and zoomAt act on the 3D view.
 DEPENDENCIES: frontier.js (window.Frontier); loaded after board.js, camera.js, motion.js, minimap.js and hexmenu.js, before game.js. Loads lib/three.min.js, lib/OrbitControls.js, models3d.js, land3d.js and ball3d.js the first time 3D is switched on. CSS in depth.css.
 */
@@ -12,14 +12,17 @@ DEPENDENCIES: frontier.js (window.Frontier); loaded after board.js, camera.js, m
   const FILES = ["lib/three.min.js", "lib/OrbitControls.js", "models3d.js", "land3d.js", "ball3d.js"], VER = "210", svg = $("board"), wrap = svg.parentNode;
   let want = false, last = null, over = null, V = null, loading = false, failed = "", was = false;
   try { want = localStorage.getItem("mapView") === "3d"; } catch (_) { /* no storage: classic */ }
+  const views = [...document.querySelectorAll("#viewpick button")], TIPS = { "3d": "Real 3D: turn, tilt and zoom the map", classic: "The classic drawn map", simple: "Flat and plain: fastest, for slow devices" };
   const fits = () => !!last && !B.isSimple();
   const on = () => want && !!V && !failed && fits();
 
   function label() {
     const txt = failed ? "Map view: 3D not available" : `Map view: ${want ? "3D" : "Classic"}` + (want && last && !fits() ? " (not with Simple graphics)" : "");
     $("view3dbtn").querySelector(".lbl").textContent = txt; $("view3dbtn").classList.toggle("off", !want); $("view3dbtn").title = failed;
-    $("view3dq").textContent = loading ? "…" : want ? "Classic" : "3D"; $("view3dq").title = failed || (want ? "Back to the classic map" : "See the map in 3D");
-    $("view3dq").hidden = !!failed || !!last && !fits();
+    const now = B.isSimple() ? "simple" : want && !failed ? "3d" : "classic";      // the View buttons: the one in use is lit
+    for (const b of views) { const sel = b.dataset.view === now; b.classList.toggle("now", sel); b.setAttribute("aria-pressed", sel); b.title = TIPS[b.dataset.view]; }
+    if (failed) { views[0].disabled = true; views[0].title = failed; }
+    views[0].classList.toggle("wait", loading);
   }
   function load(i) {
     if (i >= FILES.length) {
@@ -43,7 +46,14 @@ DEPENDENCIES: frontier.js (window.Frontier); loaded after board.js, camera.js, m
     want = !want; try { localStorage.setItem("mapView", want ? "3d" : "classic"); } catch (_) { /* this visit only */ }
     show(); if (want && V) V.hint();
   }
-  $("view3dbtn").addEventListener("click", flip); $("view3dq").addEventListener("click", flip);
+  $("view3dbtn").addEventListener("click", flip);
+  // The View buttons on the map: 3D, Classic or Simple (Simple graphics is game.js's own switch in the Menu).
+  function choose(mode) {
+    if (mode !== "simple" && want !== (mode === "3d")) flip();
+    if (B.isSimple() !== (mode === "simple")) $("simplegfx").click();
+    label();
+  }
+  for (const b of views) b.addEventListener("click", (e) => { e.stopPropagation(); choose(b.dataset.view); });
 
   // Turning the classic globe (a new player's turn, a click on the mini map) turns the 3D one too.
   const GB = window.GlobeBoard, flatBall = { face: GB.face, faceDir: GB.faceDir };
@@ -56,7 +66,7 @@ DEPENDENCIES: frontier.js (window.Frontier); loaded after board.js, camera.js, m
   B.overlay = (s, g, o) => { flat.overlay(s, g, o); over = o; if (on()) V.marks(o); };
   B.spent = (...a) => { flat.spent(...a); if (on()) V.floating(a[1], svg.querySelector(":scope > .spent:last-of-type") || svg.lastElementChild); };
   B.fx = (s, lost) => { flat.fx(s, lost); if (on()) { const l = svg.lastElementChild; lost.filter((f) => !last.g.map.globe || GB.spots.has(f.key)).forEach((f, i) => { if (l.children[i]) V.floating(f.key, l.children[i]); }); } };
-  B.setSimple = (v) => { flat.setSimple(v); if (last) show(); };
+  B.setSimple = (v) => { flat.setSimple(v); if (last) show(); else label(); };
   C.view = () => (on() ? V.box() : flatCam.view());
   C.centerOn = (x, y) => (on() ? V.center(x, y) : flatCam.centerOn(x, y));
   C.panPx = (x, y) => (on() ? V.pan(x, y || 0) : flatCam.panPx(x, y));
